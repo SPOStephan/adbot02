@@ -115,6 +115,7 @@ function getMetaNotice(
   missingScopes?: string,
   unexpectedScopes?: string,
   callbackStage?: string,
+  diagnostics?: string,
 ): MetaNotice | null {
   if (meta === "connected") {
     return {
@@ -159,6 +160,13 @@ function getMetaNotice(
       const stageLabel =
         META_CALLBACK_STAGE_MESSAGES[callbackStage] ?? callbackStage;
       message = `${message} Schritt: ${stageLabel}.`;
+    }
+
+    const safeDiagnostics = diagnostics
+      ?.replace(/[^A-Za-z0-9_.:,;=/-]/g, "")
+      .slice(0, 900);
+    if (safeDiagnostics) {
+      message = `${message} Diagnose für den Support: ${safeDiagnostics}`;
     }
 
     return {
@@ -305,6 +313,7 @@ export type CustomerDashboardSearchParams = {
   meta_missing_scopes?: string | string[];
   meta_unexpected_scopes?: string | string[];
   meta_callback_stage?: string | string[];
+  meta_diag?: string | string[];
   assetId?: string | string[];
 };
 
@@ -780,6 +789,7 @@ async function loadCustomerDashboardImpl(
     firstQueryValue(searchParams.meta_missing_scopes),
     firstQueryValue(searchParams.meta_unexpected_scopes),
     firstQueryValue(searchParams.meta_callback_stage),
+    firstQueryValue(searchParams.meta_diag),
   );
   const [
     { data: liveCampaigns },
