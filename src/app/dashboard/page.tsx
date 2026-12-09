@@ -41,6 +41,7 @@ type DashboardPageProps = {
     meta_missing_scopes?: string | string[];
     meta_unexpected_scopes?: string | string[];
     meta_callback_stage?: string | string[];
+    meta_diag?: string | string[];
     assetId?: string | string[];
   }>;
 };

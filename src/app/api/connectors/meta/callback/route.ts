@@ -38,6 +38,24 @@ const DAY_IN_SECONDS = 24 * 60 * 60;
 const DEFAULT_TOKEN_LIFETIME_SECONDS = 60 * DAY_IN_SECONDS;
 const TOKEN_REFRESH_AFTER_SECONDS = 45 * DAY_IN_SECONDS;
 
+/**
+ * Non-secret connect diagnostics (token type, asset counts, Graph error codes)
+ * shown in the dashboard error so a failed connect can be diagnosed from a
+ * screenshot without access to server logs. Never contains tokens or names.
+ */
+type MetaCallbackDiagnostics = Record<string, string | number | boolean | null>;
+
+function formatMetaCallbackDiagnostics(diag: MetaCallbackDiagnostics): string {
+  return Object.entries(diag)
+    .filter(([, value]) => value !== null && value !== undefined && value !== "")
+    .map(([key, value]) => {
+      const normalized = typeof value === "boolean" ? (value ? "1" : "0") : String(value);
+      return `${key}=${normalized.replace(/[^A-Za-z0-9_.:,/-]/g, "_").slice(0, 120)}`;
+    })
+    .join(";")
+    .slice(0, 900);
+}
+
 function noStoreRedirect(url: URL) {
   const response = NextResponse.redirect(url);
   response.headers.set("Cache-Control", "private, no-store");
@@ -51,6 +69,7 @@ function dashboardRedirect(
     missingScopes?: string[];
     unexpectedScopes?: string[];
     stage?: string;
+    diag?: MetaCallbackDiagnostics;
   },
 ) {
   const url = createPortalUrl("/dashboard");
@@ -73,6 +92,11 @@ function dashboardRedirect(
 
   if (details?.stage) {
     url.searchParams.set("meta_callback_stage", details.stage);
+  }
+
+  const diag = details?.diag ? formatMetaCallbackDiagnostics(details.diag) : "";
+  if (diag) {
+    url.searchParams.set("meta_diag", diag);
   }
 
   return noStoreRedirect(url);
@@ -136,6 +160,14 @@ export async function GET(request: Request) {
   }
 
   let stage = "environment";
+  const diag: MetaCallbackDiagnostics = {};
+  const fail = (
+    reason: string,
+    details?: { missingScopes?: string[]; unexpectedScopes?: string[]; stage?: string },
+  ) => {
+    console.warn("[meta-oauth] Connect fehlgeschlagen", { reason, ...diag });
+    return dashboardRedirect("error", reason, { ...details, diag });
+  };
 
   try {
     const {
@@ -149,7 +181,7 @@ export async function GET(request: Request) {
     stage = "state_validation";
     const oauthState = verifyOAuthState(state, stateSecret, user.id);
     if (!oauthState) {
-      return dashboardRedirect("error", "invalid_state");
+      return fail("invalid_state");
     }
 
     stage = "code_exchange";
@@ -176,6 +208,13 @@ export async function GET(request: Request) {
       accessToken: longLivedToken.accessToken,
       appSecret,
     });
+    diag.intent = oauthState.intent;
+    diag.reset = oauthState.authorizationReset;
+    diag.token = tokenDebug.type ?? "unknown";
+    diag.valid = tokenDebug.isValid;
+    diag.scopes = tokenDebug.granularScopes
+      .map((item) => `${item.scope}:${item.targetIds.length}`)
+      .join(",");
     stage = "scope_validation";
     const {
       missingScopes,
@@ -189,11 +228,11 @@ export async function GET(request: Request) {
       !tokenDebug.userId ||
       tokenDebug.userId !== identity.id
     ) {
-      return dashboardRedirect("error", "token_validation");
+      return fail("token_validation");
     }
 
     if (missingScopes.length || unexpectedScopes.length) {
-      return dashboardRedirect("error", "scope_validation", {
+      return fail("scope_validation", {
         missingScopes,
         unexpectedScopes,
       });
@@ -250,6 +289,9 @@ export async function GET(request: Request) {
       return noStoreRedirect(freshLoginUrl);
     }
 
+    diag.mode = useSystemUserDirectAssetDiscovery ? "system_user" : "granular";
+    diag.tgt_ig = allowedInstagramAccountIds.size;
+    diag.tgt_ads = allowedAdAccountIds.size;
     console.info("[meta-oauth] Granulare Meta-Auswahl (Ziel-IDs)", {
       tokenType: tokenDebug.type,
       authorizationReset: oauthState.authorizationReset,
@@ -276,7 +318,7 @@ export async function GET(request: Request) {
       && !isExtend
       && !allowedInstagramAccountIds.size
     ) {
-      return dashboardRedirect("error", "missing_instagram_targets");
+      return fail("missing_instagram_targets");
     }
     if (
       !useSystemUserDirectAssetDiscovery
@@ -294,7 +336,7 @@ export async function GET(request: Request) {
             })),
         },
       );
-      return dashboardRedirect("error", "missing_ad_account_targets");
+      return fail("missing_ad_account_targets");
     }
 
     stage = "asset_discovery";
@@ -310,6 +352,8 @@ export async function GET(request: Request) {
           allowedInstagramAccountIds,
         });
     const allowedPageIds = pageSelection.pageIds;
+    diag.tgt_pages = allowedPageIds?.size ?? "n/a";
+    diag.page_src = pageSelection.source;
 
     console.info("[meta-oauth] Seitenauswahl aufgelöst", {
       pageTargets: allowedPageIds?.size ?? null,
@@ -318,7 +362,7 @@ export async function GET(request: Request) {
 
     if (!useSystemUserDirectAssetDiscovery && !allowedPageIds?.size) {
       if (!isExtend) {
-        return dashboardRedirect("error", "missing_page_targets");
+        return fail("missing_page_targets");
       }
     }
 
@@ -336,12 +380,18 @@ export async function GET(request: Request) {
         : "granular_targets",
     });
     const instagramAccounts = assets.instagramAccounts ?? [];
+    diag.pages = assets.pages.length;
+    diag.ig = instagramAccounts.length;
+    diag.ads = assets.adAccounts.length;
+    diag.ig_src = assets.instagramDiscovery ?? null;
 
     if (
       !isExtend
+      // Instagram is optional: a Facebook page plus an ad account is a
+      // complete, usable connection. Pages without a linked IG profile (or
+      // where Meta omits the link for system-user tokens) must not block it.
       && (
         !assets.pages.length ||
-        !instagramAccounts.length ||
         !assets.adAccounts.length
       )
     ) {
@@ -355,7 +405,7 @@ export async function GET(request: Request) {
         adAccountTargets: allowedAdAccountIds.size,
         instagramDiscovery: assets.instagramDiscovery,
       });
-      return dashboardRedirect("error", "no_assets");
+      return fail("no_assets");
     }
 
     if (
@@ -364,7 +414,7 @@ export async function GET(request: Request) {
       && !instagramAccounts.length
       && !assets.adAccounts.length
     ) {
-      return dashboardRedirect("error", "extend_no_assets");
+      return fail("extend_no_assets");
     }
 
     console.info("[meta-oauth] Assetauswahl übernommen", {
@@ -514,6 +564,9 @@ export async function GET(request: Request) {
       name: error instanceof Error ? error.name : "unknown",
     });
 
-    return dashboardRedirect("error", "callback", { stage });
+    diag.graph_status = error instanceof MetaGraphError ? error.status : null;
+    diag.graph_code = graphCode;
+    diag.graph_subcode = error instanceof MetaGraphError ? error.subcode ?? null : null;
+    return fail("callback", { stage });
   }
 }

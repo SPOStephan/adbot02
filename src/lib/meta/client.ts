@@ -1337,6 +1337,47 @@ export async function getMetaInstagramAccountAssets(input: {
  * selection. Instagram comes from the linked business account on those pages
  * (safe after authorizationReset and for strictly additive extension).
  */
+async function getMetaPageLinkedInstagramAccount(input: {
+  pageId: string;
+  accessToken: string;
+  appSecret: string;
+}): Promise<{
+  instagramAccount: MetaPageAsset["instagramAccount"];
+  usage: MetaUsageSnapshot;
+}> {
+  const url = new URL(
+    `/${META_GRAPH_VERSION}/${encodeURIComponent(input.pageId)}`,
+    META_GRAPH_ORIGIN,
+  );
+  url.searchParams.set(
+    "fields",
+    "instagram_business_account{id,name,username},connected_instagram_account{id,name,username}",
+  );
+  const { body, usage } = await fetchMetaJson(
+    url,
+    addTokenProtection(url, input.accessToken, input.appSecret),
+  );
+  const instagram = isRecord(body)
+    ? isRecord(body.instagram_business_account)
+      ? body.instagram_business_account
+      : isRecord(body.connected_instagram_account)
+        ? body.connected_instagram_account
+        : null
+    : null;
+  const instagramId = instagram ? asMetaAssetId(instagram.id) : null;
+
+  return {
+    instagramAccount: instagramId
+      ? {
+          id: instagramId,
+          name: asNonEmptyString(instagram?.name)?.slice(0, 255) ?? null,
+          username: asNonEmptyString(instagram?.username)?.slice(0, 255) ?? null,
+        }
+      : null,
+    usage,
+  };
+}
+
 async function getMetaSystemUserAssignedAssets(input: {
   systemUserId: string;
   accessToken: string;
@@ -1393,8 +1434,39 @@ async function getMetaSystemUserAssignedAssets(input: {
     }),
   ]);
 
+  // Business Integration System User tokens sometimes omit the linked
+  // Instagram fields on /me/accounts. Ask each page node directly (best
+  // effort; a page without a linked IG profile simply stays without one).
+  let lookupUsage: MetaUsageSnapshot | null = null;
+  const pages = await Promise.all(
+    pagesResult.items.map(async (page) => {
+      if (page.instagramAccount) {
+        return page;
+      }
+      try {
+        const lookup = await getMetaPageLinkedInstagramAccount({
+          pageId: page.id,
+          accessToken: page.accessToken,
+          appSecret: input.appSecret,
+        });
+        lookupUsage = lookupUsage
+          ? mergeMetaUsage(lookupUsage, lookup.usage)
+          : lookup.usage;
+        return lookup.instagramAccount
+          ? { ...page, instagramAccount: lookup.instagramAccount }
+          : page;
+      } catch (error) {
+        console.warn("[meta-oauth] Instagram-Verknüpfung der Seite nicht lesbar", {
+          status: error instanceof MetaGraphError ? error.status : null,
+          code: error instanceof MetaGraphError ? error.code : null,
+        });
+        return page;
+      }
+    }),
+  );
+
   const instagramById = new Map<string, MetaInstagramAccountAsset>();
-  for (const page of pagesResult.items) {
+  for (const page of pages) {
     const linked = page.instagramAccount;
     if (!linked) {
       continue;
@@ -1414,14 +1486,15 @@ async function getMetaSystemUserAssignedAssets(input: {
     instagramAccounts: instagramAccounts.length,
   });
 
+  const baseUsage = mergeMetaUsage(pagesResult.usage, adAccountsResult.usage);
   return {
-    pages: pagesResult.items,
+    pages,
     instagramAccounts,
     instagramDiscovery: instagramAccounts.length
       ? "system_user_token"
       : "none",
     adAccounts: adAccountsResult.items,
-    usage: mergeMetaUsage(pagesResult.usage, adAccountsResult.usage),
+    usage: lookupUsage ? mergeMetaUsage(baseUsage, lookupUsage) : baseUsage,
   };
 }
 

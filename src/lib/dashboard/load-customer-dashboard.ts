@@ -115,7 +115,18 @@ function getMetaNotice(
   missingScopes?: string,
   unexpectedScopes?: string,
   callbackStage?: string,
+  diagnostics?: string,
+  instagramMissing = false,
 ): MetaNotice | null {
+  if (meta === "connected" && metaConnected && instagramMissing) {
+    return {
+      tone: "success",
+      title: "Meta wurde verbunden – ohne Instagram-Profil.",
+      message:
+        "Facebook-Seite und Werbekonto sind verbunden, Meta hat aber kein Instagram-Profil mitgeliefert. Damit Instagram genutzt werden kann, muss das Instagram-Profil in der Meta Business Suite mit der Facebook-Seite verknüpft sein (Einstellungen → Konten → Instagram-Konten). Danach über „Assets erweitern“ das Profil auswählen.",
+    };
+  }
+
   if (meta === "connected") {
     return {
       tone: "success",
@@ -159,6 +170,13 @@ function getMetaNotice(
       const stageLabel =
         META_CALLBACK_STAGE_MESSAGES[callbackStage] ?? callbackStage;
       message = `${message} Schritt: ${stageLabel}.`;
+    }
+
+    const safeDiagnostics = diagnostics
+      ?.replace(/[^A-Za-z0-9_.:,;=/-]/g, "")
+      .slice(0, 900);
+    if (safeDiagnostics) {
+      message = `${message} Diagnose für den Support: ${safeDiagnostics}`;
     }
 
     return {
@@ -305,6 +323,7 @@ export type CustomerDashboardSearchParams = {
   meta_missing_scopes?: string | string[];
   meta_unexpected_scopes?: string | string[];
   meta_callback_stage?: string | string[];
+  meta_diag?: string | string[];
   assetId?: string | string[];
 };
 
@@ -780,6 +799,9 @@ async function loadCustomerDashboardImpl(
     firstQueryValue(searchParams.meta_missing_scopes),
     firstQueryValue(searchParams.meta_unexpected_scopes),
     firstQueryValue(searchParams.meta_callback_stage),
+    firstQueryValue(searchParams.meta_diag),
+    Array.isArray(metaAccount?.instagram_account_ids)
+      && metaAccount.instagram_account_ids.length === 0,
   );
   const [
     { data: liveCampaigns },

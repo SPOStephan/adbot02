@@ -384,10 +384,15 @@ assert.match(
   callbackSource,
   /dashboardRedirect\(\s*"error",\s*isExtend \? "extend_storage" : "storage",?\s*\)/,
 );
-assert.match(callbackSource, /dashboardRedirect\("error", "invalid_state"\)/);
-assert.match(callbackSource, /dashboardRedirect\("error", "scope_validation",/);
-assert.match(callbackSource, /dashboardRedirect\("error", "token_validation"\)/);
-assert.match(callbackSource, /dashboardRedirect\("error", "no_assets"\)/);
+assert.match(callbackSource, /fail\("invalid_state"\)/);
+assert.match(callbackSource, /fail\("scope_validation",/);
+assert.match(callbackSource, /fail\("token_validation"\)/);
+assert.match(callbackSource, /fail\("no_assets"\)/);
+// Failed connects carry non-secret diagnostics into the dashboard error.
+assert.match(callbackSource, /url\.searchParams\.set\("meta_diag", diag\)/);
+assert.match(callbackSource, /diag\.token = tokenDebug\.type/);
+assert.match(callbackSource, /diag\.pages = assets\.pages\.length/);
+assert.doesNotMatch(callbackSource, /diag\.\w+ = [^;]*accessToken/);
 assert.match(callbackSource, /classifyMetaGrantedScopes\(/);
 assert.match(callbackSource, /compatibleSystemUserScopes/);
 
