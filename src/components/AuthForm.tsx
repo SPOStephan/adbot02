@@ -72,7 +72,7 @@ export function AuthForm({ mode, nextPath = "/dashboard" }: AuthFormProps) {
     }
 
     setNotice(
-      "Fast geschafft: Bitte bestätige die E-Mail, die Supabase dir gerade gesendet hat.",
+      "Fast geschafft: Wir haben dir gerade eine E-Mail geschickt. Bitte klicke auf den Bestätigungslink darin. Keine Mail im Postfach? Schau zur Sicherheit auch im Spam- oder Werbung-Ordner nach.",
     );
     setLoading(false);
   }

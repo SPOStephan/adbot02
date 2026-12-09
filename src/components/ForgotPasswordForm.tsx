@@ -31,7 +31,7 @@ export function ForgotPasswordForm() {
     }
 
     setNotice(
-      "Wenn ein Konto mit dieser E-Mail existiert, erhältst du gleich einen Link zum Zurücksetzen.",
+      "Wenn ein Konto mit dieser E-Mail existiert, erhältst du gleich einen Link zum Zurücksetzen. Keine Mail im Postfach? Schau zur Sicherheit auch im Spam- oder Werbung-Ordner nach.",
     );
     setLoading(false);
   }
