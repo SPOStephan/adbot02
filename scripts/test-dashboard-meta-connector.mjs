@@ -97,11 +97,12 @@ const manualSyncRouteSource = await readFile(
 
 assert.match(loaderSource, /actionHref:[\s\S]*"\/api\/connectors\/meta\/start"/);
 assert.match(loaderSource, /actionLabel:[\s\S]*"Meta verbinden"/);
-assert.match(loaderSource, /"Minimaler Schreibscope bestätigt"/);
-assert.match(loaderSource, /"Reconnect für Autonomie"/);
+assert.match(loaderSource, /"Vollständig verbunden"/);
+assert.match(loaderSource, /"Berechtigung fehlt"/);
+assert.doesNotMatch(loaderSource, /fail-closed|Schreibscope|Readiness-Gates|policy-gedeckt/);
 assert.match(
   loaderSource,
-  /Keine Messaging- oder Beitrags-Publishing-Rechte\./,
+  /veröffentlicht keine Beiträge und liest keine Nachrichten\./,
 );
 assert.match(dashboardSource, /export const dynamic = "force-dynamic"/);
 assert.match(dashboardSource, /export const revalidate = 0/);
@@ -135,7 +136,7 @@ assert.match(loaderSource, /meta_scopes\.includes\("ads_management"\)/);
 assert.doesNotMatch(loaderSource, /business_management/);
 assert.match(
   loaderSource,
-  /das Instagram-Konto jeweils ausdrücklich aus/,
+  /die Facebook-Seite, das Werbekonto und das Instagram-Profil aus/,
 );
 assert.doesNotMatch(
   loaderSource,
@@ -182,7 +183,7 @@ assert.match(loaderSource, /\.gt\("expires_at", new Date\(\)\.toISOString\(\)\)/
 assert.match(kampagnenSource, /recommendations=\{recommendationRows\}/);
 assert.match(dashboardSource, /Als Nächstes/);
 assert.match(beitraegeSource, /writeScopeGranted/);
-assert.match(contentSyncPanelSource, /minimale Schreibscope muss bestätigt werden/);
+assert.match(contentSyncPanelSource, /Eine Meta-Berechtigung fehlt\. Bitte Meta erneut verbinden\./);
 assert.match(loaderSource, /error: connectedAccountsError/);
 assert.match(loaderSource, /platformAccountReadFailed/);
 assert.match(dashboardSource, /Verbindungsdaten konnten nicht geladen werden\./);

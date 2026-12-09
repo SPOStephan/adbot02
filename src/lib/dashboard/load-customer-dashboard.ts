@@ -74,9 +74,9 @@ const META_ERROR_MESSAGES: Record<string, string> = {
   configuration: "Der Meta-Connector ist noch nicht vollständig konfiguriert.",
   missing_response: "Meta hat keine vollständige Antwort zurückgegeben. Bitte starte die Verbindung erneut.",
   invalid_state: "Die Sicherheitsprüfung ist abgelaufen oder ungültig. Bitte starte die Verbindung erneut.",
-  scope_validation: "Die von Meta gewährten Berechtigungen entsprechen nicht dem minimalen sicheren Zugriff. Bitte bestätige den Reconnect vollständig.",
+  scope_validation: "Im Meta-Dialog wurde eine benötigte Berechtigung abgewählt. Bitte erneut verbinden und alle Berechtigungen aktiviert lassen.",
   token_validation: "Die Meta-Verbindung konnte nicht sicher bestätigt werden. Bitte verbinde Meta erneut.",
-  authorization_reset: "Die bisherige Meta-Autorisierung konnte nicht vollständig entfernt werden. Es wurden keine alten Assets übernommen. Bitte starte den Reconnect erneut.",
+  authorization_reset: "Die bisherige Meta-Verbindung konnte nicht vollständig entfernt werden. Es wurde nichts übernommen. Bitte starte die Verbindung erneut.",
   no_assets: "Meta hat die Verbindung bestätigt, aber keine Facebook-Seite oder kein Werbekonto geliefert. Prüfe im Meta Business-Portfolio, dass beide dem Portfolio gehören und im Dialog ausgewählt sind, und verbinde dann erneut. Anleitung: Hilfe → Meta verbinden.",
   missing_page_targets: "Meta hat keine Facebook-Seiten-IDs aus der Dialog-Auswahl geliefert. Bitte trenne Meta vollständig und verbinde erneut mit ausdrücklicher Seitenauswahl.",
   missing_ad_account_targets: "Meta hat keine Werbekonto-IDs aus der Dialog-Auswahl geliefert. Bitte trenne Meta vollständig und verbinde erneut mit ausdrücklicher Werbekonto-Auswahl.",
@@ -133,8 +133,8 @@ function getMetaNotice(
       title: "Meta wurde erfolgreich verbunden.",
       message: metaConnected
         ? writeScopeGranted
-          ? "Der minimale Meta-Schreibscope wurde bestätigt. Ausführung bleibt bis zu Kunden-Policy, EUR-Caps, Readiness-Gates und ausdrücklichem ALLOW fail-closed."
-          : "Der Connector ist verbunden, aber der minimale Schreibscope fehlt. Bitte führe den sicheren Reconnect aus."
+          ? "Adbot sieht jetzt deine ausgewählten Seiten, Profile und Werbekonten. Kampagnen und Budgets ändert Adbot erst, wenn du es unter Autonomie freigibst."
+          : "Adbot kann deine Daten lesen, aber noch keine Kampagnen verwalten, weil eine Berechtigung fehlt. Bitte Meta erneut verbinden und im Dialog alle Berechtigungen aktiviert lassen."
         : "Die Meta-Berechtigungen wurden bestätigt. Die verbundenen Kontodaten werden gerade aktualisiert.",
     };
   }
@@ -410,8 +410,8 @@ async function loadCustomerDashboardImpl(
           ? platformAccountReadFailed
             ? "Lesestatus prüfen"
             : metaWriteScopeGranted
-              ? "Minimaler Schreibscope bestätigt"
-              : "Reconnect für Autonomie"
+              ? "Vollständig verbunden"
+              : "Berechtigung fehlt"
           : isOpenAIAds && platform.configured
             ? "Advertiser API live"
           : undefined,
@@ -419,10 +419,10 @@ async function loadCustomerDashboardImpl(
         ? "In zwei Schritten verbinden: Key im OpenAI Ads Manager erstellen, in Adbot einfügen und das erkannte Werbekonto direkt bestätigen lassen."
         : isMeta
         ? platformAccountReadFailed
-          ? "Die vorhandene Verbindung konnte nicht gelesen werden und bleibt unverändert. Bitte keinen Reconnect starten."
+          ? "Die Verbindung konnte gerade nicht geladen werden und bleibt unverändert. Bitte Seite neu laden, nicht neu verbinden."
           : metaWriteScopeGranted
-            ? "Liest Werbedaten und erlaubt ausschließlich policy-gedeckte Budget-, Status- und Active-Launch-Schritte. Keine Messaging- oder Beitrags-Publishing-Rechte."
-            : "Liest Kampagnen, Insights sowie Seiten- und Instagram-Beiträge. Wähle im Meta-Dialog das Business-Portfolio, die Facebook-Seite, das Werbekonto und das Instagram-Konto jeweils ausdrücklich aus. Schreibvorgänge bleiben bis zum expliziten Scope-Reconnect blockiert."
+            ? "Adbot liest Kampagnen, Kennzahlen und Beiträge und verwaltet Anzeigen nur im Rahmen deiner Autonomie-Einstellungen. Adbot veröffentlicht keine Beiträge und liest keine Nachrichten."
+            : "Wähle im Meta-Dialog dein Business-Portfolio, die Facebook-Seite, das Werbekonto und das Instagram-Profil aus. Anleitung: Hilfe → Meta verbinden."
         : undefined,
       actionHref:
         isMeta && platform.configured && !account && !platformAccountReadFailed

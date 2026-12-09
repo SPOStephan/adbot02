@@ -371,9 +371,8 @@ export function MetaContentSyncPanel({
               </h2>
               <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-500">
                 Adbot liest veröffentlichte Beiträge deiner in Meta ausgewählten
-                Facebook-Seiten und Instagram-Konten. Dieser Sync-Pfad führt keine
-                Mutation aus; Meta-Änderungen laufen ausschließlich über die
-                getrennte, policy-gedeckte Control Plane.
+                Facebook-Seiten und Instagram-Konten. Beim Abruf wird in Meta
+                nichts verändert.
               </p>
             </div>
             <span
@@ -445,7 +444,7 @@ export function MetaContentSyncPanel({
                 <p className="text-sm font-bold text-red-950">
                   {writeScopeGranted
                     ? "Die Meta-Verbindung muss erneuert werden."
-                    : "Der minimale Schreibscope muss bestätigt werden."}
+                    : "Eine Meta-Berechtigung fehlt. Bitte Meta erneut verbinden."}
                 </p>
                 <p className="mt-2 text-xs leading-5 text-red-800">
                   {writeScopeGranted
