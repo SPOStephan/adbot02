@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import { MetaConnectFailuresAdminCard } from "@/components/MetaConnectFailuresAdminCard";
 
 import { FreebieWorkspaceCard } from "@/components/FreebieWorkspaceCard";
 import { FunnelWorkspaceCard } from "@/components/FunnelWorkspaceCard";
@@ -115,6 +116,7 @@ async function OverviewBodyInner({
     chartPoints,
     pendingBoostCandidateCount,
     contentSyncSnapshot,
+    isAdmin,
   } = await loadCustomerDashboard(user, query, {
     // Never block the overview paint on Meta Graph / Boost ensure.
     // Side effects run after the response via `after()` below.
@@ -163,7 +165,7 @@ async function OverviewBodyInner({
     {
       href: "/dashboard/hilfe",
       label: "Hilfe",
-      description: "Pixel, Domain, Lead-Canary und Bewertungen Schritt für Schritt",
+      description: "Meta verbinden, Pixel, Domain und Bewertungen Schritt für Schritt",
       icon: HelpCircle,
     },
     {
@@ -182,6 +184,7 @@ async function OverviewBodyInner({
 
   return (
     <>
+      {isAdmin ? <MetaConnectFailuresAdminCard /> : null}
       <div className="mt-5 flex flex-col justify-between gap-4 md:flex-row md:items-center">
         <div className="flex flex-wrap items-center gap-2">
           <span

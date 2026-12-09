@@ -740,6 +740,95 @@ try {
     ),
   );
 
+  // New-account connect (09.12.2026 regression): Meta's system-user token
+  // lists the page WITHOUT its Instagram link. Adbot must (a) look the link up
+  // on the page node, and (b) still return page + ad account when there is
+  // no linked Instagram profile or the lookup fails.
+  for (const scenario of ["linked", "unlinked", "lookup_error"]) {
+    requests.length = 0;
+    globalThis.fetch = async (input, init) => {
+      const url = new URL(String(input));
+      requests.push({ url, init });
+      const json = (body, status = 200) =>
+        new Response(JSON.stringify(body), {
+          status,
+          headers: { "Content-Type": "application/json" },
+        });
+
+      if (url.pathname === "/v25.0/me/accounts") {
+        return json({
+          data: [
+            {
+              id: "444444444444444",
+              name: "Neukunden-Seite",
+              access_token: "ephemeral-page-token-neukunde",
+            },
+          ],
+        });
+      }
+      if (url.pathname === "/v25.0/me/adaccounts") {
+        return json({ data: [{ id: "act_555555555555555", name: "Neukunden-Werbekonto" }] });
+      }
+      if (url.pathname === "/v25.0/444444444444444") {
+        if (scenario === "lookup_error") {
+          return json({ error: { code: 100, message: "Unsupported get request" } }, 400);
+        }
+        return json(
+          scenario === "linked"
+            ? {
+                id: "444444444444444",
+                instagram_business_account: {
+                  id: "17841400000000444",
+                  name: "Neukunde",
+                  username: "neukunde.official",
+                },
+              }
+            : { id: "444444444444444" },
+        );
+      }
+      throw new Error(`Unzulässiger Neukunden-Testpfad: ${url.pathname}`);
+    };
+
+    const newCustomerAssets = await clientModule.getMetaConnectionAssets({
+      accessToken: "business-integration-system-user-token",
+      appSecret: "test-app-secret",
+      systemUserId: "999999999999998",
+      allowedPageIds: new Set(),
+      allowedInstagramAccountIds: new Set(),
+      allowedAdAccountIds: new Set(),
+      selectionMode: "business_integration_system_user",
+    });
+
+    assert.deepEqual(newCustomerAssets.pages.map((page) => page.id), ["444444444444444"]);
+    assert.deepEqual(
+      newCustomerAssets.adAccounts.map((account) => account.id),
+      ["act_555555555555555"],
+    );
+    const lookup = requests.find((entry) => entry.url.pathname === "/v25.0/444444444444444");
+    assert.ok(lookup, `${scenario}: Instagram-Verknüpfung muss am Seiten-Knoten nachgefragt werden`);
+    assert.equal(lookup.init.method, "GET");
+    assert.equal(lookup.init.headers.Authorization, "Bearer ephemeral-page-token-neukunde");
+    assert.ok(lookup.url.searchParams.has("appsecret_proof"));
+
+    if (scenario === "linked") {
+      assert.deepEqual(newCustomerAssets.instagramAccounts, [
+        { id: "17841400000000444", name: "Neukunde", username: "neukunde.official" },
+      ]);
+      assert.equal(newCustomerAssets.pages[0].instagramAccount?.id, "17841400000000444");
+    } else {
+      assert.deepEqual(newCustomerAssets.instagramAccounts, []);
+      assert.equal(newCustomerAssets.instagramDiscovery, "none");
+    }
+  }
+
+  // Callback: Instagram must not be required for a first connect.
+  const noAssetsGuard = callbackSource.slice(
+    callbackSource.indexOf("Instagram is optional"),
+    callbackSource.indexOf('console.warn("[meta-oauth] Ausgewählte Assets nicht lesbar"'),
+  );
+  assert.ok(noAssetsGuard.length > 0);
+  assert.doesNotMatch(noAssetsGuard, /instagramAccounts\.length/);
+
   // Empty page/ad allow-lists must not fall open to every token-visible asset
   // (that stored two Facebook pages when only one was selected in Meta).
   requests.length = 0;

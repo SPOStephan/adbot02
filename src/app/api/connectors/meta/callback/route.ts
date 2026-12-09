@@ -22,6 +22,7 @@ import {
   encryptAccessToken,
   verifyOAuthState,
 } from "@/lib/meta/crypto";
+import { recordMetaConnectFailure } from "@/lib/meta/connect-failures";
 import { getMetaCallbackEnv } from "@/lib/meta/env";
 import { refreshMarketingSnapshotForAccount } from "@/lib/meta/launch-marketing-ensure";
 import { classifyMetaGrantedScopes } from "@/lib/meta/scope-policy.mjs";
@@ -161,11 +162,17 @@ export async function GET(request: Request) {
 
   let stage = "environment";
   const diag: MetaCallbackDiagnostics = {};
-  const fail = (
+  const fail = async (
     reason: string,
     details?: { missingScopes?: string[]; unexpectedScopes?: string[]; stage?: string },
   ) => {
     console.warn("[meta-oauth] Connect fehlgeschlagen", { reason, ...diag });
+    await recordMetaConnectFailure({
+      userId: user.id,
+      reason,
+      stage: details?.stage ?? stage,
+      diagnostics: formatMetaCallbackDiagnostics(diag),
+    });
     return dashboardRedirect("error", reason, { ...details, diag });
   };
 

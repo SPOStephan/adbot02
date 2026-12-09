@@ -1,5 +1,6 @@
 import { DashboardPageHeader } from "@/components/DashboardPageHeader";
 import { LiveSetupGuide } from "@/components/LiveSetupGuide";
+import { MetaConnectGuide } from "@/components/MetaConnectGuide";
 import { DASHBOARD_PAGE_COPY } from "@/lib/dashboard/page-copy";
 
 export const runtime = "nodejs";
@@ -15,6 +16,7 @@ export default function HilfePage() {
         eyebrow={copy.eyebrow}
         title={copy.title}
       />
+      <MetaConnectGuide />
       <LiveSetupGuide />
     </>
   );

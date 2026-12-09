@@ -77,7 +77,7 @@ const META_ERROR_MESSAGES: Record<string, string> = {
   scope_validation: "Die von Meta gewährten Berechtigungen entsprechen nicht dem minimalen sicheren Zugriff. Bitte bestätige den Reconnect vollständig.",
   token_validation: "Die Meta-Verbindung konnte nicht sicher bestätigt werden. Bitte verbinde Meta erneut.",
   authorization_reset: "Die bisherige Meta-Autorisierung konnte nicht vollständig entfernt werden. Es wurden keine alten Assets übernommen. Bitte starte den Reconnect erneut.",
-  no_assets: "Meta hat die Verbindung bestätigt, aber Adbot konnte die zugewiesenen Assets nicht lesen. Bitte trenne Meta vollständig und verbinde erneut.",
+  no_assets: "Meta hat die Verbindung bestätigt, aber keine Facebook-Seite oder kein Werbekonto geliefert. Prüfe im Meta Business-Portfolio, dass beide dem Portfolio gehören und im Dialog ausgewählt sind, und verbinde dann erneut. Anleitung: Hilfe → Meta verbinden.",
   missing_page_targets: "Meta hat keine Facebook-Seiten-IDs aus der Dialog-Auswahl geliefert. Bitte trenne Meta vollständig und verbinde erneut mit ausdrücklicher Seitenauswahl.",
   missing_ad_account_targets: "Meta hat keine Werbekonto-IDs aus der Dialog-Auswahl geliefert. Bitte trenne Meta vollständig und verbinde erneut mit ausdrücklicher Werbekonto-Auswahl.",
   missing_instagram_targets: "Meta hat keine Instagram-IDs aus der Dialog-Auswahl geliefert. Bitte trenne Meta vollständig und verbinde erneut mit ausdrücklicher Instagram-Auswahl.",
@@ -123,7 +123,7 @@ function getMetaNotice(
       tone: "success",
       title: "Meta wurde verbunden – ohne Instagram-Profil.",
       message:
-        "Facebook-Seite und Werbekonto sind verbunden, Meta hat aber kein Instagram-Profil mitgeliefert. Damit Instagram genutzt werden kann, muss das Instagram-Profil in der Meta Business Suite mit der Facebook-Seite verknüpft sein (Einstellungen → Konten → Instagram-Konten). Danach über „Assets erweitern“ das Profil auswählen.",
+        "Facebook-Seite und Werbekonto sind verbunden, Meta hat aber kein Instagram-Profil mitgeliefert. Damit Instagram genutzt werden kann, muss das Instagram-Profil in der Meta Business Suite mit der Facebook-Seite verknüpft sein (Einstellungen → Konten → Instagram-Konten). Danach über „Assets erweitern“ das Profil auswählen. Anleitung: Hilfe → Meta verbinden.",
     };
   }
 
