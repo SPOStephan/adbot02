@@ -109,7 +109,7 @@ assert.match(
 );
 assert.match(
   read("src/components/AutomationBoostSettings.tsx"),
-  /Nur ausgewählte Assets/,
+  /Nur ausgewählte Seiten und Profile/,
 );
 assert.match(
   read("src/components/AutomationBoostSettings.tsx"),
@@ -410,7 +410,7 @@ assert.match(
 );
 assert.match(
   read("src/components/AutomationControlCenter.tsx"),
-  /letzten gültigen Marketing-Stand/,
+  /sobald die Daten von Meta aktualisiert sind/,
 );
 assert.match(
   read("src/lib/meta/organic-boost-runner.ts"),
@@ -529,7 +529,7 @@ assert.match(
 );
 assert.match(
   read("src/components/AutomationControlCenter.tsx"),
-  /Meta-Versand noch nicht bestätigt/,
+  /Meta hat sie noch nicht bestätigt/,
 );
 assert.match(
   read("src/components/AutomationControlCenter.tsx"),

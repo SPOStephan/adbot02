@@ -63,7 +63,7 @@ const traffic = await readFile(
   join(root, "src/components/TrafficLaunchCanary.tsx"),
   "utf8",
 );
-assert.match(traffic, /2 Ad Sets/);
+assert.match(traffic, /2 Anzeigengruppen/);
 assert.match(traffic, /structuralAdSetCount/);
 assert.match(traffic, /structuralMode/);
 assert.match(
@@ -79,7 +79,7 @@ const lead = await readFile(
   join(root, "src/components/LeadLaunchCanary.tsx"),
   "utf8",
 );
-assert.match(lead, /2 Ad Sets/);
+assert.match(lead, /2 Anzeigengruppen/);
 assert.match(lead, /structuralAdSetCount/);
 assert.match(lead, /structuralMode/);
 assert.match(

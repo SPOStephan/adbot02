@@ -1232,24 +1232,24 @@ assert.doesNotMatch(
   /\.from\("creatives"\)[\s\S]{0,200}\.select\([^)]*content/,
 );
 assert.match(componentSource, /\/api\/meta\/automation\/policy/);
-assert.match(componentSource, /Grenzen bestätigen und Autonomie starten/);
+assert.match(componentSource, /Limits bestätigen und Automatik starten/);
 assert.doesNotMatch(
   componentSource,
   /InstagramProfileSelector|instagram-selection/,
 );
 assert.match(componentSource, /\/api\/meta\/automation\/brand/);
 assert.match(componentSource, /\/api\/meta\/automation\/kill-switch/);
-assert.match(componentSource, /Max\. 20 % \/ 24 h/);
-assert.match(componentSource, /12 h Cooldown/);
-assert.match(componentSource, /Minimaler Meta-Schreibscope fehlt/);
-assert.match(componentSource, /Meta sicher neu verbinden/);
+assert.match(componentSource, /Max\. 20 % pro Tag/);
+assert.match(componentSource, /12 Std\. Pause zwischen Änderungen/);
+assert.match(componentSource, /Meta-Berechtigung fehlt/);
+assert.match(componentSource, /Meta erneut verbinden/);
 assert.match(componentSource, /AutomationScopeManager/);
 assert.match(componentSource, /AutomationBudgetCanaryManager/);
 assert.match(scopeComponentSource, /\/api\/meta\/automation\/scope/);
 assert.match(scopeComponentSource, /window\.confirm/);
 assert.match(scopeComponentSource, /Sobald du die Budgetautomatik gestartet hast/);
 assert.match(scopeComponentSource, /Automatische Budgetanpassungen sind noch nicht aktiviert/);
-assert.match(scopeComponentSource, /Grenzen bestätigen und Autonomie starten/);
+assert.match(scopeComponentSource, /Limits bestätigen und Automatik starten/);
 assert.doesNotMatch(
   scopeComponentSource,
   /Budget-Autonomie ist deaktiviert|aktive EUR-Policy|ads_management|sicher suspendiert|Budgetowner|Budgetplanner/,
@@ -1258,24 +1258,24 @@ assert.match(canaryComponentSource, /\/api\/meta\/automation\/budget-canary\/pre
 assert.match(canaryComponentSource, /\/api\/meta\/automation\/budget-canary/);
 assert.match(canaryComponentSource, /window\.confirm/);
 assert.match(canaryComponentSource, /CANARY VORBEREITEN/);
-assert.match(canaryComponentSource, /sendet noch nichts an Meta/);
+assert.match(canaryComponentSource, /Bei Meta ändert sich dadurch noch nichts/);
 assert.match(canaryComponentSource, /BUDGET ÄNDERN/);
-assert.match(canaryComponentSource, /Reale Meta-Änderung/);
-assert.match(canaryComponentSource, /Exakt diesen Budgetplan freigeben/);
+assert.match(canaryComponentSource, /Echte Änderung bei Meta/);
+assert.match(canaryComponentSource, /Diese Budgetänderung freigeben/);
 assert.doesNotMatch(canaryComponentSource, /Date\.now|\/api\/cron\/meta-executor/);
 assert.match(componentSource, /mode === "ALLOW" && !readiness\.writeScopeGranted/);
 assert.match(onboardingSource, /\/api\/meta\/automation\/domain/);
 assert.match(onboardingSource, /\/api\/meta\/automation\/blueprint/);
 assert.match(onboardingSource, /\/api\/meta\/automation\/asset-import/);
 assert.match(onboardingSource, /\/api\/meta\/automation\/launch/);
-assert.match(onboardingSource, /Kill-Switch FREEZE_WRITES/);
-assert.match(onboardingSource, /Aktueller Exposure-Snapshot/);
+assert.match(onboardingSource, /Sicherheitsmodus „Änderungen anhalten“/);
+assert.match(onboardingSource, /Aktuelle Daten von Meta/);
 assert.match(onboardingSource, /AKTIV-LAUNCH VORBEREITEN/);
 assert.match(onboardingSource, /AKTIV-LAUNCH FREIGEBEN/);
-assert.match(onboardingSource, /Unveränderlicher Aktiv-Launch · HELD/);
-assert.match(onboardingSource, /Noch 0 Meta-Writes/);
-assert.match(onboardingSource, /SHA-256-Fingerprint/);
-assert.match(onboardingSource, /Exakt diesen Aktiv-Launch freigeben/);
+assert.match(onboardingSource, /Vorbereitete Kampagne/);
+assert.match(onboardingSource, /Noch nicht bei Meta/);
+assert.match(onboardingSource, /Prüfnummer/);
+assert.match(onboardingSource, /Kampagne freigeben und starten/);
 // Held-plan detection may use Date.now(); clients must still never poke the executor cron.
 assert.doesNotMatch(onboardingSource, /\/api\/cron\/meta-executor/);
 assert.match(onboardingSource, /pixels:/);

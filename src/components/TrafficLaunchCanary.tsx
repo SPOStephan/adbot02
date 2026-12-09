@@ -233,7 +233,7 @@ async function apiJson<T extends Record<string, unknown> = Record<string, unknow
     throw new Error(
       typeof result.message === "string"
         ? result.message
-        : "Die Aktion konnte nicht sicher abgeschlossen werden.",
+        : "Das hat leider nicht geklappt. Bitte versuch es noch einmal.",
     );
   }
   return result;
@@ -259,16 +259,16 @@ function guessRegistrableDomain(hostname: string): string {
 function parseLandingUrl(raw: string): { href: string; hostname: string } {
   const url = new URL(raw.trim());
   if (url.protocol !== "https:") {
-    throw new Error("Die Landingpage muss eine HTTPS-URL sein.");
+    throw new Error("Die Zielseite muss mit https:// beginnen.");
   }
   if (url.username || url.password || url.port || url.hash) {
     throw new Error(
-      "Landingpage ohne Benutzer, Passwort, Port oder Hash-Fragment verwenden.",
+      "Bitte nutze eine normale Webadresse ohne Zusätze wie Benutzername, Passwort oder #.",
     );
   }
   const hostname = url.hostname.toLowerCase();
   if (!hostname.includes(".")) {
-    throw new Error("Die Landingpage braucht einen gültigen öffentlichen Host.");
+    throw new Error("Die Zielseite ist keine gültige, öffentlich erreichbare Webadresse.");
   }
   return { href: url.toString(), hostname };
 }
@@ -453,11 +453,11 @@ export function TrafficLaunchCanary({
 
   const gates = useMemo(
     () => [
-      { label: "ads_management", ready: writeScopeGranted },
-      { label: "EUR", ready: currency === "EUR" },
-      { label: "Launch-Policy aktiv", ready: policyLaunchReady },
+      { label: "Meta-Berechtigung", ready: writeScopeGranted },
+      { label: "Werbekonto in Euro", ready: currency === "EUR" },
+      { label: "Automatik darf Anzeigen starten", ready: policyLaunchReady },
       {
-        label: "Creative bereit",
+        label: "Werbemittel ausgewählt",
         ready: pickerAssets.length > 0 || Boolean(assetId),
       },
     ],
@@ -508,7 +508,7 @@ export function TrafficLaunchCanary({
         objective: "OUTCOME_TRAFFIC",
       });
       if (!result.primaryText || !result.headline) {
-        throw new Error("Server lieferte unvollständige Textvorschläge.");
+        throw new Error("Die Textvorschläge waren unvollständig. Bitte versuch es noch einmal.");
       }
       setPrimaryTexts([result.primaryText]);
       setHeadlines([result.headline]);
@@ -617,7 +617,7 @@ export function TrafficLaunchCanary({
       },
     );
     if (!saved.blueprintId) {
-      throw new Error("Blueprint konnte nicht gespeichert werden.");
+      throw new Error("Die Kampagnenvorlage konnte nicht gespeichert werden.");
     }
     await apiJson("POST", "/api/meta/automation/blueprint", {
       action: "activate",
@@ -646,7 +646,7 @@ export function TrafficLaunchCanary({
         { action: "confirm", domainId: pendingDomain.id },
       );
       if (!confirmed.domainId) {
-        throw new Error("Domain-Bestätigung fehlgeschlagen.");
+        throw new Error("Die Website konnte nicht bestätigt werden.");
       }
       return confirmed.domainId;
     }
@@ -662,7 +662,7 @@ export function TrafficLaunchCanary({
       },
     );
     if (!registered.domainId) {
-      throw new Error("Domain-Registrierung fehlgeschlagen.");
+      throw new Error("Die Website konnte nicht hinzugefügt werden.");
     }
     const confirmed = await apiJson<{ domainId?: string }>(
       "POST",
@@ -670,7 +670,7 @@ export function TrafficLaunchCanary({
       { action: "confirm", domainId: registered.domainId },
     );
     if (!confirmed.domainId) {
-      throw new Error("Domain-Bestätigung fehlgeschlagen.");
+      throw new Error("Die Website konnte nicht bestätigt werden.");
     }
     return confirmed.domainId;
   }
@@ -682,11 +682,11 @@ export function TrafficLaunchCanary({
     try {
       if (!gatesReady) {
         throw new Error(
-          "Voraussetzungen fehlen (Scope, EUR, Launch-Policy, Creative).",
+          "Es fehlen noch Voraussetzungen. Prüf die Punkte oben (Meta-Berechtigung, Euro-Konto, Automatik, Werbemittel).",
         );
       }
       if (!assetId) {
-        throw new Error("Bitte ein hochgeladenes Creative wählen.");
+        throw new Error("Bitte wähle ein Werbemittel aus.");
       }
       if (facebookPages.length > 0 && !facebookPageId) {
         throw new Error("Bitte die Facebook-Seite für die Anzeige wählen.");
@@ -727,7 +727,7 @@ export function TrafficLaunchCanary({
           ? parseLandingUrl(variantDestinationUrl)
           : null;
       if (variantLanding && variantLanding.href === landing.href) {
-        throw new Error("Funnel B braucht eine andere URL als Funnel A.");
+        throw new Error("Zielseite B braucht eine andere Adresse als Zielseite A.");
       }
       const variantAllowedDomainId =
         variantLanding && variantLanding.hostname !== landing.hostname
@@ -811,7 +811,7 @@ export function TrafficLaunchCanary({
         !result.adName ||
         !result.brandAssetIds?.length
       ) {
-        throw new Error("Server lieferte keine vollständige HELD-Vorschau.");
+        throw new Error("Die Vorschau konnte nicht geladen werden. Bitte versuch es noch einmal.");
       }
 
       setHeldPlan({
@@ -904,7 +904,7 @@ export function TrafficLaunchCanary({
         result.planStatus !== "PENDING" ||
         (result.executionState !== "ACTIVE" && result.executionState !== "QUEUED")
       ) {
-        throw new Error("Freigabe wurde vom Server nicht bestätigt.");
+        throw new Error("Die Freigabe konnte nicht bestätigt werden. Bitte versuch es noch einmal.");
       }
       const studyPlanId = heldPlan.useMetaExperiment ? heldPlan.id : null;
       setHeldPlan(null);
@@ -919,17 +919,17 @@ export function TrafficLaunchCanary({
               { planId: studyPlanId },
             );
             if (study.studyId) {
-              experimentNote = ` Meta-Experiment ${study.studyId} angelegt.`;
+              experimentNote = " A/B-Test bei Meta gestartet.";
               setPendingStudyPlanId(null);
             }
           } catch (error) {
-            experimentNote = ` Meta-Experiment noch nicht angelegt: ${
+            experimentNote = ` A/B-Test bei Meta noch nicht gestartet: ${
               error instanceof Error ? error.message : "bitte später erneut versuchen"
             }`;
           }
         } else {
           experimentNote =
-            " Meta-Experiment folgt, sobald beide Ad Sets bei Meta stehen — Button unten.";
+            " Den A/B-Test bei Meta kannst du starten, sobald beide Anzeigengruppen angelegt sind (Button unten).";
         }
       }
       if (result.executionState === "ACTIVE") {
@@ -944,7 +944,7 @@ export function TrafficLaunchCanary({
         setNotice({
           tone: "success",
           message:
-            `Kampagnenstart angenommen. Adbot arbeitet den Auftrag automatisch in der internen Warteschlange ab und aktiviert ihn anschließend bei Meta. Kein weiterer Klick nötig.${experimentNote}`,
+            `Kampagnenstart angenommen. Adbot legt die Kampagne gleich automatisch bei Meta an und schaltet sie ein. Kein weiterer Klick nötig.${experimentNote}`,
         });
       }
     } catch (error) {
@@ -970,12 +970,12 @@ export function TrafficLaunchCanary({
         { planId: pendingStudyPlanId },
       );
       if (!study.studyId) {
-        throw new Error("Meta hat keine Experiment-ID zurückgegeben.");
+        throw new Error("Meta hat den A/B-Test nicht bestätigt.");
       }
       setPendingStudyPlanId(null);
       setNotice({
         tone: "success",
-        message: `Meta-Experiment ${study.studyId} angelegt.`,
+        message: "A/B-Test bei Meta gestartet.",
       });
     } catch (error) {
       setNotice({
@@ -983,7 +983,7 @@ export function TrafficLaunchCanary({
         message:
           error instanceof Error
             ? error.message
-            : "Meta-Experiment konnte nicht angelegt werden.",
+            : "Der A/B-Test konnte bei Meta nicht gestartet werden.",
       });
     } finally {
       setPending(false);
@@ -1041,7 +1041,7 @@ export function TrafficLaunchCanary({
                   ) : (
                     <PlayCircle className="size-4" />
                   )}
-                  Meta-Experiment erneut versuchen
+                  A/B-Test erneut versuchen
                 </button>
               ) : null}
               <div className="mt-5 flex flex-wrap gap-3">
@@ -1086,12 +1086,12 @@ export function TrafficLaunchCanary({
             Kampagne mit hochgeladenem Werbemittel starten
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-            Traffic-Kampagne mit Optimierung auf tatsächliche Landingpage-Aufrufe
-            aus deiner Media Library. Domain und Traffic-Blueprint werden automatisch
-            angelegt.
+            Bring mehr Besucher auf deine Website. Meta zeigt die Anzeige vor allem
+            Menschen, die deine Seite wahrscheinlich auch wirklich öffnen. Website und
+            Vorlage legt Adbot automatisch an.
           </p>
           <p className="mt-3 inline-flex rounded-full bg-blue-50 px-3 py-1.5 text-xs font-extrabold text-blue-800 ring-1 ring-inset ring-blue-200">
-            Festes Meta-Optimierungsziel: Landingpage-Aufrufe
+            Ziel: Besuche auf deiner Website
           </p>
         </div>
       </div>
@@ -1122,7 +1122,7 @@ export function TrafficLaunchCanary({
           }`}
         >
           <ShieldCheck className="size-3.5" />
-          Freeze wird bei Bedarf automatisch gesetzt
+          Adbot sichert den Start automatisch ab
         </li>
       </ul>
 
@@ -1251,7 +1251,7 @@ export function TrafficLaunchCanary({
               {DEFAULT_META_URL_TAGS}
             </span>
             <span className="mt-1 block text-xs font-medium text-slate-500">
-              utm-Parameter, die schon in der Ziel-URL stehen, werden nicht überschrieben.
+              Tracking-Angaben, die schon in deinem Link stehen, bleiben erhalten.
               Bereits laufende Anzeigen bleiben unverändert.
             </span>
           </span>
@@ -1293,8 +1293,8 @@ export function TrafficLaunchCanary({
             Anzeigenvarianten
           </legend>
           <p className="mt-1 text-xs font-medium text-slate-500">
-            Opt-in für getrennte Anzeigen statt Dynamic Creative. Standard bleibt
-            eine Anzeige. Nicht kombinierbar mit mehreren Motiven.
+            Optional: mehrere getrennte Anzeigen gegeneinander testen. Standard ist eine
+            Anzeige, bei der Meta die Texte selbst kombiniert. Geht nicht zusammen mit mehreren Motiven.
           </p>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-4">
             {(
@@ -1352,7 +1352,7 @@ export function TrafficLaunchCanary({
           {structuralMode === "funnel_split" ? (
             <p className="mt-2 text-xs font-medium text-slate-500">
               Vergleich zweier Zielseiten: eine Kampagne, zwei Anzeigengruppen, je eine
-              Anzeige mit eigener Funnel-URL. Budget wie beim 2-Ad-Set-Test
+              Anzeige mit eigener Zielseite. Budget wie beim Test mit zwei Anzeigengruppen
               hälftig, danach Erfolgsumschichtung. Deaktiviert Textvarianten
               (Dynamic Creative).
             </p>
@@ -1384,10 +1384,10 @@ export function TrafficLaunchCanary({
                 type="checkbox"
               />
               <span>
-                Offizielles Meta-Experiment nach dem Launch versuchen
+                Nach dem Start einen offiziellen A/B-Test bei Meta anlegen
                 <span className="mt-1 block text-xs font-medium text-slate-500">
-                  Best effort: legt ein SPLIT_TEST um die beiden Ad Sets. Der
-                  Launch bleibt bestehen, wenn Meta das Experiment ablehnt.
+                  Meta vergleicht dann beide Anzeigengruppen sauber. Lehnt Meta den
+                  Test ab, läuft deine Kampagne trotzdem normal.
                 </span>
               </span>
             </label>
@@ -1543,7 +1543,7 @@ export function TrafficLaunchCanary({
               disabled={pending}
               hint="eine Anzeige, Meta kombiniert die Texte"
               inputClass={inputClass}
-              label="Anzeigentext (Primary Text)"
+              label="Anzeigentext"
               lengthHint={copyLengthHint}
               maxLength={COPY_LIMITS.primary.max}
               multiline
@@ -1555,7 +1555,7 @@ export function TrafficLaunchCanary({
               disabled={pending}
               hint="Varianten für dieselbe Anzeige"
               inputClass={inputClass}
-              label="Überschrift (Headline)"
+              label="Überschrift"
               lengthHint={copyLengthHint}
               maxLength={COPY_LIMITS.headline.max}
               onChange={setHeadlines}
@@ -1586,13 +1586,13 @@ export function TrafficLaunchCanary({
             <div className="min-w-0 space-y-1">
               <p className="font-extrabold">Kampagne wird vorbereitet…</p>
               <p className="font-medium leading-6 text-blue-900/90">
-                Adbot legt die Launch-Vorschau an. Meist dauert das nur wenige
+                Adbot erstellt die Vorschau. Meist dauert das nur wenige
                 Sekunden — bitte diese Seite nicht schließen.
               </p>
               {prepareElapsedSec >= 20 ? (
                 <p className="text-xs font-bold text-blue-800">
-                  Noch aktiv ({prepareElapsedSec}s). Falls Meta-Kontodaten fehlen,
-                  läuft ein kurzer Abgleich mit — bitte warten.
+                  Noch aktiv ({prepareElapsedSec}s). Adbot holt gerade noch
+                  Daten von Meta, bitte warten.
                 </p>
               ) : null}
             </div>
@@ -1618,7 +1618,7 @@ export function TrafficLaunchCanary({
             type="button"
           >
             <ImagePlus className="size-4" />
-            Creative wechseln
+            Werbemittel wechseln
           </button>
         </div>
       </form>
@@ -1699,7 +1699,7 @@ export function TrafficLaunchCanary({
                     ) : null}
                     {heldPlan.useMetaExperiment ? (
                       <p className="text-xs font-semibold text-slate-600">
-                        Nach dem Start: Meta-Experiment (SPLIT_TEST) versuchen
+                        Nach dem Start: A/B-Test bei Meta anlegen
                       </p>
                     ) : null}
                   </div>

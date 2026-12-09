@@ -110,7 +110,7 @@ assert.match(traffic, /LANDING_PAGE_VIEWS/);
 assert.match(traffic, /if \(launchSucceeded\) \{\s*return \(\s*<section/);
 assert.ok(
   traffic.indexOf("if (launchSucceeded)") <
-    traffic.indexOf("Traffic-Kampagne mit Optimierung"),
+    traffic.indexOf("Bring mehr Besucher auf deine Website"),
   "Traffic-Abschluss muss vor sämtlichen Kampagnenfeldern gerendert werden",
 );
 const trafficSuccessFlow = traffic.slice(

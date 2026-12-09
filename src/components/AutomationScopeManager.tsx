@@ -59,13 +59,24 @@ async function postScope(body: {
   });
   const result = (await response.json().catch(() => null)) as ScopeResponse | null;
   if (!response.ok) {
-    throw new Error(result?.message ?? "Der Automationsbereich konnte nicht geändert werden.");
+    throw new Error(result?.message ?? "Die Änderung konnte nicht gespeichert werden.");
   }
   return result ?? {};
 }
 
+const OBJECTIVE_LABELS: Record<string, string> = {
+  TRAFFIC: "Website-Besuche",
+  LEADS: "Kontaktanfragen",
+  SALES: "Verkäufe",
+  ENGAGEMENT: "Interaktionen",
+  AWARENESS: "Bekanntheit",
+  APP_PROMOTION: "App-Werbung",
+};
+
 function objectiveLabel(value: string | null) {
-  return value?.replace(/^OUTCOME_/, "").replaceAll("_", " ") ?? "Ohne Zielangabe";
+  if (!value) return "Ohne Zielangabe";
+  const key = value.replace(/^OUTCOME_/, "");
+  return OBJECTIVE_LABELS[key] ?? key.replaceAll("_", " ");
 }
 
 export function AutomationScopeManager({
@@ -135,7 +146,7 @@ export function AutomationScopeManager({
         message:
           error instanceof Error
             ? error.message
-            : "Der Automationsbereich konnte nicht geändert werden.",
+            : "Die Änderung konnte nicht gespeichert werden.",
       });
     } finally {
       setPendingKey(null);
@@ -170,7 +181,7 @@ export function AutomationScopeManager({
         <div className="mt-5 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-700" />
           <p className="text-xs leading-5">
-            Automatische Budgetanpassungen sind noch nicht aktiviert. Lege oben deine Budgetgrenzen fest und wähle „Grenzen bestätigen und Autonomie starten“. Falls noch eine Meta-Freigabe benötigt wird, zeigt dir Adbot den passenden Schritt an. Bis dahin ändert Adbot keine Budgets.
+            Automatische Budgetanpassungen sind noch nicht aktiviert. Lege oben deine Budgetgrenzen fest und wähle „Limits bestätigen und Automatik starten“. Falls noch eine Meta-Freigabe benötigt wird, zeigt dir Adbot den passenden Schritt an. Bis dahin ändert Adbot keine Budgets.
           </p>
         </div>
       ) : null}

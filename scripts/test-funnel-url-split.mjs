@@ -66,7 +66,7 @@ assert.match(traffic, /Funnel-Splittest/);
 assert.match(traffic, /variantDestinationUrl/);
 assert.match(traffic, /useMetaExperiment/);
 assert.match(traffic, /\/api\/meta\/automation\/ad-study/);
-assert.match(traffic, /Meta-Experiment erneut versuchen/);
+assert.match(traffic, /A\/B-Test erneut versuchen/);
 
 const lead = await readFile(
   join(root, "src/components/LeadLaunchCanary.tsx"),
