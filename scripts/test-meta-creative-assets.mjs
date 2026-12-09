@@ -99,6 +99,16 @@ try {
     "worker",
     "catalog",
   ];
+  await writeFile(
+    join(temporaryDirectory, "billing-credit-contract.mjs"),
+    transpile(
+      await readFile(
+        join(projectRoot, "src/lib/billing/credit-contract.ts"),
+        "utf8",
+      ),
+    ),
+    "utf8",
+  );
   for (const name of sourceFiles) {
     let source = await readFile(join(sourceRoot, `${name}.ts`), "utf8");
     source = source
@@ -144,6 +154,10 @@ try {
       .replace(
         'from "../supabase/admin";',
         'from "./admin-stub.mjs";',
+      )
+      .replace(
+        'from "../billing/credit-contract";',
+        'from "./billing-credit-contract.mjs";',
       )
       .replace(
         'from "../billing/credits";',

@@ -1033,7 +1033,8 @@ assert.match(assetImportRouteSource, /importCustomerBrandAsset/);
 assert.match(launchRouteSource, /export async function POST/);
 assert.match(launchRouteSource, /parseLaunchCommand/);
 assert.match(launchRouteSource, /materializeCustomerLaunch/);
-assert.match(launchRouteSource, /maxDuration = 180/);
+// 300s since 5bde8fa: approval executes the Meta launch plan directly.
+assert.match(launchRouteSource, /maxDuration = 300/);
 assert.match(launchRouteSource, /export async function PUT/);
 assert.match(launchRouteSource, /parseLaunchApprovalCommand/);
 assert.match(launchRouteSource, /approveCustomerLaunch/);

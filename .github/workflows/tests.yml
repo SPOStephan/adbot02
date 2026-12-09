@@ -1,0 +1,50 @@
+# Runs all automated test scripts (`npm test`) on every pull request and on
+# pushes to main. The database tests start their own throw-away PostgreSQL
+# cluster from the migrations in supabase/migrations — no secrets and no
+# connection to the live Supabase project are needed.
+
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Make PostgreSQL binaries available
+        run: |
+          if ! command -v pg_config >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql postgresql-server-dev-all
+          fi
+          bindir="$(pg_config --bindir)"
+          test -x "$bindir/initdb"
+          echo "$bindir" >> "$GITHUB_PATH"
+          "$bindir/postgres" --version
+
+      - name: Run all test scripts
+        run: npm test

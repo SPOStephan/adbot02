@@ -163,7 +163,9 @@ const pageCopy = read("src/lib/dashboard/page-copy.ts");
 assert.match(pageCopy, /zielgruppen:/);
 
 const traffic = read("src/components/TrafficLaunchCanary.tsx");
-assert.match(traffic, /toMetaAdSetTargeting\(await fetchCampaignGeoTarget\(\)\)/);
+assert.match(traffic, /const geo = await fetchCampaignGeoTarget\(\)/);
+assert.match(traffic, /toMetaEmploymentAdSetTargeting\(geo\)/);
+assert.match(traffic, /toMetaAdSetTargeting\(geo\)/);
 assert.match(traffic, /as MetaAdSetTargeting/);
 assert.doesNotMatch(traffic, /materialize_meta_organic_boost_plan/);
 
@@ -176,7 +178,8 @@ assert.match(lead, /special_ad_categories = \[\]/);
 assert.match(lead, /toMetaAdSetTargeting\(geo\)/);
 assert.match(lead, /funnelPurposeHints/);
 assert.match(lead, /as MetaAdSetTargeting/);
-assert.match(lead, /metaOptimizationGoal\(performanceGoal\)/);
+assert.match(lead, /metaOptimizationGoal\(effectivePerformanceGoal\)/);
+assert.match(lead, /effectivePerformanceGoal: LeadPerformanceGoal = isLeadEvent\s*\?\s*performanceGoal/);
 assert.match(lead, /Möglichst viele gute Anfragen/);
 assert.equal(leadPerformance.metaOptimizationGoal("volume"), "OFFSITE_CONVERSIONS");
 assert.equal(leadPerformance.metaOptimizationGoal("quality"), "QUALITY_LEAD");

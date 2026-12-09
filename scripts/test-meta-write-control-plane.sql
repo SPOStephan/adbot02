@@ -457,6 +457,21 @@ insert into public.budget_mutation_ledger (
   now() - interval '30 seconds', now()
 );
 
+-- Since 20260928103000 only Adbot-controlled exposure counts toward the hard
+-- caps: PLAN rows of an open mutation plan, or rows of a campaign that Adbot
+-- created (CAMPAIGN remote binding). Bind campaign-owner so its SNAPSHOT and
+-- RECONCILIATION rows below count as Adbot-managed.
+insert into public.remote_object_bindings (
+  plan_id, step_id, user_id, platform_account_id, object_type,
+  remote_object_id, request_fingerprint
+) values (
+  'a0000000-0000-4000-8000-000000000001',
+  'b0000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001',
+  '20000000-0000-4000-8000-000000000001',
+  'CAMPAIGN', 'campaign-owner', repeat('6', 64)
+);
+
 -- Core Flexspend and exposure behavior.
 do $$
 declare
@@ -522,7 +537,8 @@ begin
       '10000000-0000-4000-8000-000000000001',
       '20000000-0000-4000-8000-000000000001',
       '80000000-0000-4000-8000-000000000001',
-      '90000000-0000-4000-8000-000000000001', null, null,
+      '90000000-0000-4000-8000-000000000001',
+      'a0000000-0000-4000-8000-000000000001', null,
       current_date, 'campaign:campaign-owner', 'adset:campaign-cap-exact',
       'AD_SET', false, 'EUR', 357, 21000, 'PLAN'
     );
@@ -540,7 +556,8 @@ begin
       '10000000-0000-4000-8000-000000000001',
       '20000000-0000-4000-8000-000000000001',
       '80000000-0000-4000-8000-000000000001',
-      '90000000-0000-4000-8000-000000000001', null, null,
+      '90000000-0000-4000-8000-000000000001',
+      'a0000000-0000-4000-8000-000000000001', null,
       current_date, 'campaign:campaign-owner', 'adset:campaign-cap-plus-one',
       'AD_SET', false, 'EUR', 429, 17500, 'PLAN'
     );
@@ -555,7 +572,8 @@ begin
       '10000000-0000-4000-8000-000000000001',
       '20000000-0000-4000-8000-000000000001',
       '80000000-0000-4000-8000-000000000001',
-      '90000000-0000-4000-8000-000000000001', null, null,
+      '90000000-0000-4000-8000-000000000001',
+      'a0000000-0000-4000-8000-000000000001', null,
       current_date, 'campaign:shared', 'campaign:shared',
       'CAMPAIGN', true, 'EUR', 2000, 17500, 'PLAN'
     );
@@ -569,7 +587,8 @@ begin
     '10000000-0000-4000-8000-000000000001',
     '20000000-0000-4000-8000-000000000001',
     '80000000-0000-4000-8000-000000000001',
-    '90000000-0000-4000-8000-000000000001', null, null,
+    '90000000-0000-4000-8000-000000000001',
+      'a0000000-0000-4000-8000-000000000001', null,
     current_date, 'campaign:shared', 'campaign:shared',
     'CAMPAIGN', true, 'EUR', 2000, 21000, 'PLAN'
   );
@@ -585,7 +604,8 @@ begin
       '10000000-0000-4000-8000-000000000001',
       '20000000-0000-4000-8000-000000000001',
       '80000000-0000-4000-8000-000000000001',
-      '90000000-0000-4000-8000-000000000001', null, null,
+      '90000000-0000-4000-8000-000000000001',
+      'a0000000-0000-4000-8000-000000000001', null,
       current_date, 'campaign:account-cap-exact', 'adset:account-cap-exact',
       'AD_SET', false, 'EUR', 314, 17500, 'PLAN'
     );
@@ -603,7 +623,8 @@ begin
       '10000000-0000-4000-8000-000000000001',
       '20000000-0000-4000-8000-000000000001',
       '80000000-0000-4000-8000-000000000001',
-      '90000000-0000-4000-8000-000000000001', null, null,
+      '90000000-0000-4000-8000-000000000001',
+      'a0000000-0000-4000-8000-000000000001', null,
       current_date, 'campaign:account-cap-plus-one', 'campaign:account-cap-plus-one',
       'CAMPAIGN', true, 'EUR', 262, 21000, 'PLAN'
     );
@@ -611,6 +632,28 @@ begin
   exception
     when others then
       if sqlerrm = 'Account hard cap overrun was accepted' then raise; end if;
+  end;
+
+  -- Campaigns that merely exist in the Meta account (no Adbot binding) stay
+  -- visible but must not consume the Adbot hard-cap allowance.
+  begin
+    select * into exposure_result
+    from public.reserve_meta_daily_budget_exposure(
+      '10000000-0000-4000-8000-000000000001',
+      '20000000-0000-4000-8000-000000000001',
+      '80000000-0000-4000-8000-000000000001',
+      '90000000-0000-4000-8000-000000000001', null, null,
+      current_date, 'campaign:external-unbound', 'campaign:external-unbound',
+      'CAMPAIGN', false, 'EUR', 100000, 17500, 'SNAPSHOT'
+    );
+    if exposure_result.account_reserved_exposure_minor <> 9450
+      or exposure_result.campaign_reserved_exposure_minor <> 0 then
+      raise exception 'External Meta campaign consumed the Adbot allowance';
+    end if;
+    raise exception 'Rollback external campaign fixture';
+  exception
+    when others then
+      if sqlerrm <> 'Rollback external campaign fixture' then raise; end if;
   end;
 
   if (select count(*) from public.daily_budget_exposures) <> 3

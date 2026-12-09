@@ -62,7 +62,7 @@ const traffic = await readFile(
   "utf8",
 );
 assert.match(traffic, /funnel_split/);
-assert.match(traffic, /Funnel-Splittest/);
+assert.match(traffic, /Zwei Zielseiten vergleichen/);
 assert.match(traffic, /variantDestinationUrl/);
 assert.match(traffic, /useMetaExperiment/);
 assert.match(traffic, /\/api\/meta\/automation\/ad-study/);
@@ -73,7 +73,7 @@ const lead = await readFile(
   "utf8",
 );
 assert.match(lead, /funnel_split/);
-assert.match(lead, /Funnel-Splittest/);
+assert.match(lead, /Zwei Funnel vergleichen/);
 assert.match(lead, /variantDestinationUrl/);
 assert.match(lead, /useMetaExperiment/);
 assert.match(lead, /\/api\/meta\/automation\/ad-study/);
