@@ -352,6 +352,17 @@ assert.doesNotMatch(
 );
 assert.match(callbackSource, /systemUserId:\s*useSystemUserDirectAssetDiscovery/);
 assert.match(callbackSource, /authorizationReset:\s*oauthState\.authorizationReset/);
+// First-time connect (no stored grant) must count as a fresh grant, otherwise
+// the callback's stale System-User revoke reopens the Meta dialog after
+// "Fertigstellen" on brand-new Adbot accounts.
+const metaStartSource = await readFile(
+  new URL("../src/app/api/connectors/meta/start/route.ts", import.meta.url),
+  "utf8",
+);
+assert.match(
+  metaStartSource,
+  /authorizationReset\s*=\s*reset\.authorizationReset \|\| !reset\.hadStoredAuthorization/,
+);
 assert.match(
   callbackSource,
   /systemUserDirectAssetCandidate[\s\S]{0,200}&& !useSystemUserDirectAssetDiscovery/,

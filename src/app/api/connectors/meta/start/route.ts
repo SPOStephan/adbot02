@@ -77,7 +77,13 @@ export async function POST(request: NextRequest) {
         appSecret,
         tokenEncryptionKey,
       });
-      authorizationReset = reset.authorizationReset;
+      // A first-time connect (no stored Meta authorization for this Adbot
+      // user) has nothing stale to revoke: the dialog result is already a
+      // fresh grant. Without this, Business Integration System User tokens
+      // on a brand-new account hit the callback's stale-grant revoke path,
+      // which reopens the Meta asset dialog after "Fertigstellen".
+      authorizationReset =
+        reset.authorizationReset || !reset.hadStoredAuthorization;
       stage = "login_redirect";
     }
 
