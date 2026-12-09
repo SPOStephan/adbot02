@@ -54,7 +54,7 @@ assert.match(phase4Doc, /Media Library/);
 assert.match(phase4Doc, /locked_photo|LOCKED_PHOTO/);
 assert.match(phase4Doc, /marked_good/);
 
-assert.match(client, /KI-Creative erzeugen/);
+assert.match(client, /Mit KI erstellen/);
 assert.match(client, /creative-assets\/enqueue/);
 assert.match(client, /media-library\/training-status/);
 assert.match(client, /media-library\/locked-photo/);

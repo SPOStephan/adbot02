@@ -172,7 +172,7 @@ export function MediaLibraryClient({
         throw new Error(json.error || "Upload fehlgeschlagen.");
       }
       setMessage(
-        "Creative in deine Media Library übernommen. Du kannst es später für Meta-Launches nutzen.",
+        "Werbemittel gespeichert. Du kannst es jetzt für deine Kampagnen nutzen.",
       );
       router.refresh();
     } catch (uploadError) {
@@ -189,7 +189,7 @@ export function MediaLibraryClient({
   async function onDelete(assetId: string) {
     if (deletingId) return;
     const confirmed = window.confirm(
-      "Dieses Creative wirklich löschen? Zugehörige Auto-Zuschnitte werden mit entfernt.",
+      "Dieses Werbemittel wirklich löschen? Die automatisch erstellten Zuschnitte werden mit gelöscht.",
     );
     if (!confirmed) return;
 
@@ -212,7 +212,7 @@ export function MediaLibraryClient({
       }
       const revoked = new Set(result.revokedAssetIds ?? [assetId]);
       setAssets((previous) => previous.filter((asset) => !revoked.has(asset.id)));
-      setMessage("Creative gelöscht.");
+      setMessage("Werbemittel gelöscht.");
       router.refresh();
     } catch (deleteError) {
       setError(
@@ -405,7 +405,7 @@ export function MediaLibraryClient({
           </span>
           <div className="min-w-0 flex-1">
             <h2 className="text-lg font-extrabold tracking-tight">
-              Creative hochladen
+              Werbemittel hochladen
             </h2>
             <p className="mt-1 text-sm text-slate-600">
               PNG/JPEG (256–4096px). Nur dein Account sieht und nutzt diese
@@ -477,7 +477,7 @@ export function MediaLibraryClient({
             </span>
             <div className="min-w-0 flex-1">
               <h2 className="text-lg font-extrabold tracking-tight">
-                KI-Creative erzeugen
+                Mit KI erstellen
               </h2>
               <p className="mt-1 text-sm text-slate-600">
                 Mastergrafik zuerst, unabhängig von Meta. {describeFormatStep(connectedPlatforms)}
@@ -789,7 +789,7 @@ export function MediaLibraryClient({
                       </button>
                     ) : null}
                     <button
-                      aria-label="Creative löschen"
+                      aria-label="Werbemittel löschen"
                       className="inline-flex size-9 items-center justify-center rounded-lg bg-white/95 text-rose-700 shadow-sm ring-1 ring-slate-200 transition hover:bg-rose-50 disabled:opacity-50"
                       disabled={busy}
                       onClick={() => void onDelete(asset.id)}
@@ -812,7 +812,7 @@ export function MediaLibraryClient({
                   </p>
                   <p className="text-xs text-slate-500">
                     {sizeLabel}
-                    {asset.metaImageHashPresent ? " · Meta-Hash" : ""}
+                    {asset.metaImageHashPresent ? " · Bereits bei Meta" : ""}
                   </p>
                   <p className="text-[11px] text-slate-400">
                     {new Date(asset.createdAt).toLocaleString("de-DE")}

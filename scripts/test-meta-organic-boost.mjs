@@ -109,7 +109,7 @@ assert.match(
 );
 assert.match(
   read("src/components/AutomationBoostSettings.tsx"),
-  /Nur ausgewählte Assets/,
+  /Nur ausgewählte Seiten und Profile/,
 );
 assert.match(
   read("src/components/AutomationBoostSettings.tsx"),
@@ -271,7 +271,7 @@ assert.match(
 );
 assert.match(
   read("src/components/MetaCampaignOverview.tsx"),
-  /ohne Dauer-Aktualisierung der ganzen Seite/,
+  /Adbot erledigt das automatisch im Hintergrund/,
 );
 assert.match(
   read("src/components/MetaCampaignOverview.tsx"),
@@ -410,7 +410,7 @@ assert.match(
 );
 assert.match(
   read("src/components/AutomationControlCenter.tsx"),
-  /letzten gültigen Marketing-Stand/,
+  /sobald die Daten von Meta aktualisiert sind/,
 );
 assert.match(
   read("src/lib/meta/organic-boost-runner.ts"),
@@ -505,7 +505,7 @@ assert.match(
 );
 assert.match(
   read("src/components/MetaCampaignOverview.tsx"),
-  /Schreiben gestoppt \(Sicherheitsschranke\)/,
+  /Änderungen angehalten \(Sicherheitsmodus\)/,
 );
 assert.match(
   read("src/components/MetaCampaignOverview.tsx"),
@@ -529,7 +529,7 @@ assert.match(
 );
 assert.match(
   read("src/components/AutomationControlCenter.tsx"),
-  /Meta-Versand noch nicht bestätigt/,
+  /Meta hat sie noch nicht bestätigt/,
 );
 assert.match(
   read("src/components/AutomationControlCenter.tsx"),
@@ -596,7 +596,7 @@ assert.match(
 );
 assert.match(
   read("src/components/MetaCampaignOverview.tsx"),
-  /Executor arbeitet — noch kein Meta-Versand/,
+  /Wird gerade an Meta übergeben/,
 );
 assert.doesNotMatch(
   read("src/components/MetaCampaignOverview.tsx"),
@@ -1043,7 +1043,7 @@ assert.match(
 );
 assert.match(
   read("src/components/MetaCampaignOverview.tsx"),
-  /Sicherheitsschranke/,
+  /Sicherheitsmodus/,
 );
 assert.match(
   read("src/lib/dashboard/load-customer-dashboard.ts"),

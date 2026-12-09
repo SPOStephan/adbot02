@@ -192,13 +192,13 @@ export function CustomDomainBinding({ domains }: Props) {
         </label>
         <div className="sm:col-span-2">
           <p className="text-xs leading-5 text-slate-500">
-            DNS: CNAME auf{" "}
+            Trag bei deinem Domain-Anbieter einen CNAME-Eintrag mit dem Ziel{" "}
             <span className="font-semibold text-slate-700">
               {DEFAULT_CUSTOM_DOMAIN_DNS_TARGET}
-            </span>
-            . Für Funnel/Freebie-Hosting die bestehende Domain dort anbinden —
-            Vercel/SSL wird automatisch gesetzt. Hier reicht „DNS prüfen & aktivieren“ für
-            Kampagnen-Ziel-URLs. Kein Domainkauf.
+            </span>{" "}
+            ein. Die sichere Verbindung (https) richtet Adbot automatisch ein. Danach
+            auf „DNS prüfen &amp; aktivieren“ klicken. Du brauchst eine Domain, die du
+            schon besitzt.
           </p>
           <button
             className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"

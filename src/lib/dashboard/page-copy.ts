@@ -9,25 +9,25 @@ export const DASHBOARD_PAGE_COPY = {
     eyebrow: "Kanalübergreifend",
     title: "Strategie & Budget",
     description:
-      "Prüfen, ob echte kanalübergreifende Erfolgsdaten für eine belastbare Budgetallokation vorliegen.",
+      "Sieh, ob genug Erfolgsdaten vorliegen, um dein Budget sinnvoll auf die Kanäle zu verteilen.",
   },
   kampagnen: {
-    eyebrow: "Meta Live",
+    eyebrow: "Meta",
     title: "Kampagnen",
     description:
-      "Aktives Werbekonto, Kampagnenleistung und Empfehlungen — getrennt vom Beitragsabruf.",
+      "Dein Werbekonto, wie deine Kampagnen laufen und was Adbot dir empfiehlt.",
   },
   beitraege: {
     eyebrow: "Content",
     title: "Beiträge",
     description:
-      "Beitragsabruf, verbundene Seiten und Kandidaten für Beitrag-Push — unabhängig vom Kampagnenabruf.",
+      "Deine Beiträge von Facebook und Instagram und welche davon Adbot bewerben kann.",
   },
   assistent: {
     eyebrow: "Analyse",
     title: "Assistent",
     description:
-      "Regelbasierte Hinweise aus gespeicherten Live-Kennzahlen — ohne automatische Änderungen.",
+      "Tipps auf Basis deiner aktuellen Kampagnenzahlen. Adbot ändert dabei nichts automatisch.",
   },
   kampagnenPipeline: {
     eyebrow: "Ideen",
@@ -39,7 +39,7 @@ export const DASHBOARD_PAGE_COPY = {
     eyebrow: "Steuerung",
     title: "Autonomie",
     description:
-      "Policy, Kill-Switch, Boost und Onboarding. Das Meta Pixel liegt global unter Tracking.",
+      "Lege fest, was Adbot selbstständig darf: Budgetgrenzen, Sicherheitsmodus und automatisches Bewerben deiner Beiträge. Dein Meta Pixel findest du unter Tracking.",
   },
   trafficLaunch: {
     eyebrow: "Meta Ads",
@@ -51,7 +51,7 @@ export const DASHBOARD_PAGE_COPY = {
     eyebrow: "Global",
     title: "Tracking",
     description:
-      "Meta Pixel einmal für Adbot verbinden — Funnel, Freebie und Kampagnen nutzen dieselbe ID.",
+      "Verbinde dein Meta Pixel einmal. Funnel, Freebie und Kampagnen nutzen es dann automatisch.",
   },
   hilfe: {
     eyebrow: "Hilfe",
@@ -63,17 +63,17 @@ export const DASHBOARD_PAGE_COPY = {
     eyebrow: "Global",
     title: "Domains",
     description:
-      "Bestehende Domains anbinden — global oder im Funnel/Freebie. Kein Domainkauf. Kampagnen nutzen READY-Domains als Ziel-URL.",
+      "Verbinde deine eigene Domain mit Adbot, zum Beispiel für Funnel oder Freebie. Sobald sie eingerichtet ist, können deine Kampagnen dorthin verlinken.",
   },
   creatives: {
-    eyebrow: "Creatives",
-    title: "Creatives",
-    description: "Creative-Bibliothek und Generierung.",
+    eyebrow: "Werbemittel",
+    title: "Werbemittel",
+    description: "Deine Bilder und Videos für Anzeigen, hochladen oder neu erstellen lassen.",
   },
   zielgruppen: {
     eyebrow: "Global",
     title: "Zielgruppen",
     description:
-      "Ein Ort plus optionaler Radius für alle Kampagnen. Plattformen mit vergleichbarem Geotargeting nutzen dieselbe Vorgabe.",
+      "Leg einen Ort und optional einen Umkreis fest. Das gilt für alle deine Kampagnen.",
   },
 } as const;

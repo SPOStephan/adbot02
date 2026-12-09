@@ -50,12 +50,12 @@ function humanizeForceResumeError(error: string): string {
     return "Kampagne ohne Werbeanzeige, aber Laufzeit bereits beendet — kein Neu-Anlegen möglich";
   }
   if (error.startsWith("keine_werbeanzeige:plan_payload")) {
-    return "Kampagne ohne Werbeanzeige — ursprünglicher Plan/Payload fehlt lokal, Neu-Anlegen nicht möglich";
+    return "Kampagne ohne Werbeanzeige. Die ursprünglichen Einstellungen fehlen, deshalb kann Adbot sie nicht neu anlegen";
   }
   if (error.startsWith("keine_werbeanzeige:")) {
     return (
-      "Bei Meta fehlt die Werbeanzeige (Kampagne ohne Ad) — " +
-      "Adbot legt AdSet/Creative/Ad aus dem Original-Plan neu an"
+      "Bei Meta fehlt die Werbeanzeige in dieser Kampagne. " +
+      "Adbot legt Anzeigengruppe und Anzeige mit den ursprünglichen Einstellungen neu an"
     );
   }
   if (/zu viele API-Aufrufe|too many api|rate limit/i.test(error)) {

@@ -141,25 +141,25 @@ function organicBoostFollowUp(
     (boost.plansCreated ?? 0) + (boost.plansExisting ?? 0);
   const sent = boost.executorSucceeded ?? 0;
   if (sent > 0) {
-    return ` Beitrag-Push: ${sent} Plan/Pläne an Meta gesendet.`;
+    return ` Beitrag-Push: ${sent} Beitrag(e) an Meta übergeben.`;
   }
   if (pending > 0 || ready > 0) {
-    return ` Beitrag-Push: ${Math.max(pending, ready)} Plan/Pläne lokal in der Warteschlange — Meta-Versand noch nicht bestätigt.`;
+    return ` Beitrag-Push: ${Math.max(pending, ready)} Beitrag(e) in Vorbereitung. Meta hat sie noch nicht bestätigt.`;
   }
   if (boost.status === "NO_ELIGIBLE_CANDIDATES") {
-    return " Beitrag-Push: keine neuen Beiträge zu planen (bereits verknüpfte Pläne laufen ggf. separat).";
+    return " Beitrag-Push: Gerade gibt es keine neuen Beiträge zum Bewerben. Bereits beworbene Beiträge laufen weiter.";
   }
   if (boost.status === "LEASE_REQUIRED" || boost.lastError === "read_lease_locked") {
     return " Beitrag-Push wird automatisch nachgeholt.";
   }
   if (boost.lastError === "marketing_sync_required") {
-    return " Beitrag-Push nutzt den letzten gültigen Marketing-Stand und startet automatisch.";
+    return " Beitrag-Push startet automatisch, sobald die Daten von Meta aktualisiert sind.";
   }
   if (boost.lastError) {
-    return ` Beitrag-Push noch nicht gestartet (${boost.status ?? "Fehler"}: ${boost.lastError}).`;
+    return " Beitrag-Push konnte noch nicht starten. Adbot versucht es automatisch erneut.";
   }
   if (boost.status && boost.status !== "PLANNED" && boost.status !== "OK") {
-    return ` Beitrag-Push-Status: ${boost.status} (geprüft: ${boost.candidatesConsidered ?? 0}).`;
+    return ` Beitrag-Push: ${boost.candidatesConsidered ?? 0} Beitrag/Beiträge geprüft, noch nichts gestartet.`;
   }
   return "";
 }
@@ -169,51 +169,70 @@ const KILL_SWITCH_OPTIONS = [
     mode: "ALLOW" as const,
     label: "Freigeben",
     description:
-      "Adbot darf policy-gedeckte Änderungen an Meta senden — z. B. automatische Beitragswerbung.",
+      "Adbot darf innerhalb deiner Grenzen Änderungen bei Meta vornehmen, zum Beispiel deine Beiträge automatisch bewerben.",
     icon: PlayCircle,
     className: "border-emerald-200 bg-emerald-50 text-emerald-900",
   },
   {
     mode: "FREEZE_WRITES" as const,
-    label: "Schreibvorgänge stoppen",
+    label: "Änderungen anhalten",
     description:
-      "Adbot plant und sendet nichts Neues an Meta. Laufende Anzeigen bleiben unverändert.",
+      "Adbot ändert nichts mehr bei Meta. Laufende Anzeigen laufen unverändert weiter.",
     icon: CirclePause,
     className: "border-amber-200 bg-amber-50 text-amber-950",
   },
   {
     mode: "PAUSE_MANAGED" as const,
-    label: "Verwaltete Kampagnen pausieren",
+    label: "Alles pausieren",
     description:
-      "Adbot pausiert die von Adbot verwalteten Kampagnen und stoppt weitere Schreibvorgänge.",
+      "Adbot pausiert alle Kampagnen, die Adbot für dich steuert, und ändert danach nichts mehr.",
     icon: Ban,
     className: "border-red-200 bg-red-50 text-red-950",
   },
 ];
 
 const EVENT_LABELS: Record<string, string> = {
-  POLICY_ACTIVATED: "Autonomie-Policy aktiviert",
-  POLICY_DISABLED: "Autonomie-Policy deaktiviert",
+  POLICY_ACTIVATED: "Automatik eingeschaltet",
+  POLICY_DISABLED: "Automatik ausgeschaltet",
   KILL_SWITCH_CHANGED: "Sicherheitsmodus geändert",
-  BRAND_PROFILE_ACTIVATED: "Brand-Profil aktiviert",
-  BRAND_PROFILE_DRAFTED: "Brand-Profil als Entwurf gespeichert",
-  MUTATION_PLAN_QUEUED: "Änderungsplan sicher eingeplant",
-  MUTATION_EXECUTION_CLAIMED: "Ausführung gestartet",
-  MUTATION_REMOTE_STEP_COMPLETED: "Meta-Schritt bestätigt",
-  MUTATION_PLAN_RECONCILED: "Änderung mit Meta abgeglichen",
-  ALLOWED_DOMAIN_REGISTERED: "Ziel-Domain registriert",
-  ALLOWED_DOMAIN_CONFIRMED: "Ziel-Domain ausdrücklich bestätigt",
-  OBJECTIVE_BLUEPRINT_DRAFTED: "Objective-Blueprint versioniert",
-  OBJECTIVE_BLUEPRINT_ACTIVATED: "Objective-Blueprint aktiviert",
-  BRAND_ASSET_IMPORTED_FROM_META: "Vorhandenes Meta-Creative importiert",
-  CUSTOMER_LAUNCH_AUTHORIZED: "Active Launch kundenseitig autorisiert",
-  AUTOMATION_SCOPE_CHANGED: "Verwalteten Automationsbereich geändert",
-  BUDGET_CANARY_CONFIRMATION_REQUIRED: "Budgetplan wartet auf exakte Bestätigung",
-  BUDGET_CANARY_PLAN_MATERIALIZED: "Gehaltenen 10-%-Budgetplan vorbereitet",
-  BUDGET_CANARY_PLAN_APPROVED: "Einzelnen Budget-Canary freigegeben",
-  LAUNCH_CHAIN_MATERIALIZED: "Active-Launch-Kette materialisiert",
-  LAUNCH_CHAIN_RECONCILED: "Active-Launch vollständig bestätigt",
+  BRAND_PROFILE_ACTIVATED: "Markenvorgaben gespeichert",
+  BRAND_PROFILE_DRAFTED: "Markenvorgaben als Entwurf gespeichert",
+  MUTATION_PLAN_QUEUED: "Änderung eingeplant",
+  MUTATION_EXECUTION_CLAIMED: "Änderung gestartet",
+  MUTATION_REMOTE_STEP_COMPLETED: "Von Meta bestätigt",
+  MUTATION_PLAN_RECONCILED: "Änderung abgeschlossen",
+  ALLOWED_DOMAIN_REGISTERED: "Website hinzugefügt",
+  ALLOWED_DOMAIN_CONFIRMED: "Website bestätigt",
+  OBJECTIVE_BLUEPRINT_DRAFTED: "Kampagnenvorlage gespeichert",
+  OBJECTIVE_BLUEPRINT_ACTIVATED: "Kampagnenvorlage aktiviert",
+  BRAND_ASSET_IMPORTED_FROM_META: "Werbemittel aus Meta übernommen",
+  CUSTOMER_LAUNCH_AUTHORIZED: "Kampagnenstart von dir freigegeben",
+  AUTOMATION_SCOPE_CHANGED: "Auswahl der gesteuerten Kampagnen geändert",
+  BUDGET_CANARY_CONFIRMATION_REQUIRED: "Budgeterhöhung wartet auf deine Bestätigung",
+  BUDGET_CANARY_PLAN_MATERIALIZED: "Budgeterhöhung um 10 % vorbereitet",
+  BUDGET_CANARY_PLAN_APPROVED: "Budgeterhöhung freigegeben",
+  LAUNCH_CHAIN_MATERIALIZED: "Kampagne bei Meta angelegt",
+  LAUNCH_CHAIN_RECONCILED: "Kampagne ist live",
 };
+
+function killSwitchReasonLabel(reason: string): string {
+  if (/Freeze-Phase/i.test(reason)) {
+    return "Adbot hat Änderungen kurz angehalten, um eine Kampagne vorzubereiten.";
+  }
+  if (/nach Launch-Prepare wiederhergestellt/i.test(reason)) {
+    return "Nach der Kampagnenvorbereitung wieder auf deine Einstellung gesetzt.";
+  }
+  if (/Meta-Schreibvorgänge freigegeben/i.test(reason)) {
+    return "Von dir freigegeben.";
+  }
+  if (/Meta-Schreibvorgänge gestoppt/i.test(reason)) {
+    return "Von dir angehalten.";
+  }
+  if (/verwaltete Kampagnen pausiert/i.test(reason)) {
+    return "Von dir pausiert.";
+  }
+  return reason;
+}
 
 function minorToEuroInput(value: number | null, fallback: string) {
   if (value === null || !Number.isFinite(value)) {
@@ -265,7 +284,7 @@ async function postControl(url: string, body: Record<string, unknown>) {
 
   if (!response.ok || !result.ok) {
     throw new Error(
-      result.message ?? "Die Aktion konnte nicht sicher abgeschlossen werden.",
+      result.message ?? "Das hat leider nicht geklappt. Bitte versuch es noch einmal.",
     );
   }
 
@@ -405,22 +424,22 @@ export function AutomationControlCenter({
   const readinessItems = useMemo(
     () => [
       {
-        label: "Meta-Schreibscope",
-        value: readiness.writeScopeGranted ? "Bereit" : "Reconnect",
+        label: "Meta-Berechtigung",
+        value: readiness.writeScopeGranted ? "Bereit" : "Fehlt",
         ready: readiness.writeScopeGranted,
       },
       {
-        label: "Verifizierte Domains",
+        label: "Bestätigte Websites",
         value: readiness.verifiedDomains,
         ready: readiness.verifiedDomains > 0,
       },
       {
-        label: "Aktive Ziel-Blueprints",
+        label: "Aktive Kampagnenvorlagen",
         value: readiness.activeBlueprints,
         ready: readiness.activeBlueprints > 0,
       },
       {
-        label: "Freigegebene Brand-Assets",
+        label: "Freigegebene Werbemittel",
         value: readiness.readyBrandAssets,
         ready: readiness.readyBrandAssets > 0,
       },
@@ -438,7 +457,7 @@ export function AutomationControlCenter({
     if (enableAutomation && !readiness.writeScopeGranted) {
       setPolicyNotice({
         tone: "error",
-        message: "Bitte verbinde Meta erneut und bestätige den minimalen Schreibzugriff.",
+        message: "Bitte verbinde Meta erneut und erlaube Adbot dabei, deine Anzeigen zu verwalten.",
       });
       return;
     }
@@ -459,15 +478,15 @@ export function AutomationControlCenter({
         tone: "success",
         message:
           (enableAutomation && allowBudgetChanges
-            ? `Budget-Autonomie ist aktiv. ${result.managedBudgetOwnerCount ?? 0} Budget-Owner werden innerhalb deiner Grenzen verwaltet.`
-            : "Die Policy wurde gespeichert; autonome Budgetänderungen sind deaktiviert.") +
+            ? `Automatik ist an. Adbot steuert ${result.managedBudgetOwnerCount ?? 0} Budget(s) innerhalb deiner Grenzen.`
+            : "Deine Einstellungen sind gespeichert. Adbot ändert keine Budgets automatisch.") +
           organicBoostFollowUp(result.organicBoost),
       });
       refresh();
     } catch (error) {
       setPolicyNotice({
         tone: "error",
-        message: error instanceof Error ? error.message : "Die Policy konnte nicht gespeichert werden.",
+        message: error instanceof Error ? error.message : "Deine Einstellungen konnten nicht gespeichert werden.",
       });
     } finally {
       setPolicyPending(false);
@@ -493,7 +512,7 @@ export function AutomationControlCenter({
       });
       setBrandNotice({
         tone: "success",
-        message: "Eine neue aktive Brand-Profilversion wurde sicher gespeichert.",
+        message: "Deine Markenvorgaben sind gespeichert.",
       });
       refresh();
     } catch (error) {
@@ -502,7 +521,7 @@ export function AutomationControlCenter({
         message:
           error instanceof Error
             ? error.message
-            : "Das Brand-Profil konnte nicht gespeichert werden.",
+            : "Deine Markenvorgaben konnten nicht gespeichert werden.",
       });
     } finally {
       setBrandPending(false);
@@ -515,7 +534,7 @@ export function AutomationControlCenter({
     if (killMode === "ALLOW" && !readiness.writeScopeGranted) {
       setKillNotice({
         tone: "error",
-        message: "Der Schreibscope fehlt. FREEZE_WRITES und PAUSE_MANAGED bleiben verfügbar.",
+        message: "Dafür fehlt noch eine Meta-Berechtigung. Bitte verbinde Meta erneut. Anhalten und Pausieren funktionieren auch ohne.",
       });
       return;
     }
@@ -531,8 +550,8 @@ export function AutomationControlCenter({
         tone: "success",
         message:
           (killMode === "ALLOW"
-            ? "Freigabe gespeichert. Beitrag-Push und andere Writes dürfen jetzt laufen — auch für bereits erkannte Beiträge, ohne weiteren Abruf."
-            : "Der Sicherheitsmodus wurde gespeichert.") +
+            ? "Freigabe gespeichert. Adbot bewirbt jetzt deine Beiträge und nimmt Änderungen vor, auch für Beiträge, die schon erkannt wurden."
+            : "Gespeichert.") +
           organicBoostFollowUp(result.organicBoost),
       });
       refresh();
@@ -542,7 +561,7 @@ export function AutomationControlCenter({
         message:
           error instanceof Error
             ? error.message
-            : "Der Sicherheitsmodus konnte nicht gesetzt werden.",
+            : "Die Einstellung konnte nicht gespeichert werden.",
       });
     } finally {
       setKillPending(false);
@@ -559,13 +578,13 @@ export function AutomationControlCenter({
             <div className="max-w-3xl">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-blue-300">
                 <ShieldCheck className="size-4" />
-                Kundenkontrollierte Autonomie
+                Du behältst die Kontrolle
               </div>
               <h2 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">
-                Meta Control Center
+                Automatik für Meta
               </h2>
               <p className="mt-3 text-sm leading-6 text-slate-300">
-                Jede Änderung bleibt innerhalb deiner EUR-Caps, maximal 20&nbsp;% je 24 Stunden und 12 Stunden Cooldown. Externe Zustände werden nach jedem Write zurückgelesen und reconciled.
+                Adbot bleibt immer innerhalb deiner Tageslimits. Budgets ändern sich um höchstens 20&nbsp;% pro Tag, danach wartet Adbot mindestens 12 Stunden. Nach jeder Änderung prüft Adbot bei Meta, ob alles richtig angekommen ist.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -579,7 +598,7 @@ export function AutomationControlCenter({
                     : "bg-amber-400/15 text-amber-200 ring-amber-300/20"
                 }`}
               >
-                {policy?.status === "ACTIVE" ? "Autonomie aktiv" : "Autonomie aus"}
+                {policy?.status === "ACTIVE" ? "Automatik an" : "Automatik aus"}
               </span>
             </div>
           </div>
@@ -610,9 +629,9 @@ export function AutomationControlCenter({
             <div className="flex items-start gap-3">
               <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-700" />
               <div>
-                <p className="text-sm font-extrabold">Minimaler Meta-Schreibscope fehlt</p>
+                <p className="text-sm font-extrabold">Meta-Berechtigung fehlt</p>
                 <p className="mt-1 max-w-3xl text-xs leading-5 text-amber-900/80">
-                  Bestehende Lesedaten bleiben erhalten. Autonomie und ALLOW bleiben fail-closed, bis du Meta erneut verbindest und ads_management ausdrücklich bestätigst.
+                  Deine Daten bleiben erhalten. Damit Adbot deine Anzeigen steuern darf, verbinde Meta bitte erneut und erlaube dabei, dass Adbot deine Anzeigen verwalten darf. Bis dahin ändert Adbot nichts.
                 </p>
               </div>
             </div>
@@ -621,7 +640,7 @@ export function AutomationControlCenter({
                 className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-amber-800 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-amber-900"
                 type="submit"
               >
-                Meta sicher neu verbinden
+                Meta erneut verbinden
               </button>
             </form>
           </div>
@@ -636,7 +655,7 @@ export function AutomationControlCenter({
               <div>
                 <h3 className="font-extrabold">Limits und Freigaben</h3>
                 <p className="mt-1 text-sm leading-6 text-slate-500">
-                  Die Limits sind harte Obergrenzen. Änderungen erzeugen immer eine neue, bestätigte Policy-Version.
+                  Diese Limits überschreitet Adbot nie. Jede Änderung speichert Adbot mit Datum, damit du sie nachvollziehen kannst.
                 </p>
               </div>
             </div>
@@ -675,7 +694,7 @@ export function AutomationControlCenter({
             <div className="mt-4 grid gap-3">
               <ToggleField
                 checked={allowBudgetChanges}
-                description="Adbot ändert Budgets autonom höchstens um 20 % innerhalb von 24 Stunden (getrennt von Metas Tages-Overspend bis +75 %)."
+                description="Adbot passt Budgets selbst an, höchstens um 20 % pro Tag. Hinweis: Meta selbst gibt an einzelnen Tagen manchmal bis zu 75 % mehr aus, gleicht das aber im Wochenschnitt aus."
                 disabled={disabled}
                 label="Budgets ändern"
                 name="allowBudgetChanges"
@@ -683,7 +702,7 @@ export function AutomationControlCenter({
               />
               <ToggleField
                 checked={allowStatusChanges}
-                description="Vorhandene Kampagnen und Ads pausieren oder reaktivieren."
+                description="Adbot darf bestehende Kampagnen und Anzeigen pausieren oder wieder einschalten."
                 disabled={disabled}
                 label="Status ändern"
                 name="allowStatusChanges"
@@ -694,27 +713,27 @@ export function AutomationControlCenter({
               />
               <ToggleField
                 checked={allowNewLaunches}
-                description="Neue Objekte werden als PAUSED Shadow angelegt und erst nach vollständiger Prüfung aktiv geschaltet."
+                description="Neue Anzeigen legt Adbot erst pausiert an und schaltet sie erst ein, wenn alles geprüft ist."
                 disabled={disabled || !allowStatusChanges}
-                label="Neue Ads autonom ACTIVE schalten"
+                label="Neue Anzeigen selbst starten"
                 name="allowNewLaunches"
                 onChange={setAllowNewLaunches}
               />
               <ToggleField
                 checked={enableAutomation}
-                description="Nur eine aktive, kundenseitig bestätigte Policy darf neue Pläne erzeugen."
+                description="Erst wenn du das einschaltest und speicherst, wird Adbot für dich aktiv."
                 disabled={disabled || (!readiness.writeScopeGranted && !enableAutomation)}
-                label="Autonomie für dieses Werbekonto aktivieren"
+                label="Automatik für dieses Werbekonto einschalten"
                 name="enableAutomation"
                 onChange={setEnableAutomation}
               />
             </div>
 
             <div className="mt-5 flex flex-wrap gap-2 text-xs font-bold text-slate-600">
-              <span className="rounded-full bg-slate-100 px-3 py-1.5">Max. 20 % / 24 h</span>
-              <span className="rounded-full bg-slate-100 px-3 py-1.5">12 h Cooldown</span>
-              <span className="rounded-full bg-slate-100 px-3 py-1.5">EUR only</span>
-              <span className="rounded-full bg-slate-100 px-3 py-1.5">Verified Domains</span>
+              <span className="rounded-full bg-slate-100 px-3 py-1.5">Max. 20 % pro Tag</span>
+              <span className="rounded-full bg-slate-100 px-3 py-1.5">12 Std. Pause zwischen Änderungen</span>
+              <span className="rounded-full bg-slate-100 px-3 py-1.5">Nur Euro-Konten</span>
+              <span className="rounded-full bg-slate-100 px-3 py-1.5">Nur bestätigte Websites</span>
             </div>
 
             {policyNotice ? (
@@ -747,8 +766,8 @@ export function AutomationControlCenter({
                 {policyPending
                   ? "Wird bestätigt …"
                   : enableAutomation && allowBudgetChanges
-                    ? "Grenzen bestätigen und Autonomie starten"
-                    : "Policy speichern"}
+                    ? "Limits bestätigen und Automatik starten"
+                    : "Einstellungen speichern"}
               </button>
             </div>
           </form>
@@ -759,9 +778,9 @@ export function AutomationControlCenter({
                 <Palette className="size-5" />
               </span>
               <div>
-                <h3 className="font-extrabold">Brand-Vorgaben</h3>
+                <h3 className="font-extrabold">Markenvorgaben</h3>
                 <p className="mt-1 text-sm leading-6 text-slate-500">
-                  Vorhandene Assets werden bevorzugt wiederverwendet. Neue Assets folgen diesen Vorgaben und der gewählten Freigabelogik.
+                  Adbot nutzt zuerst deine vorhandenen Bilder und Videos. Neue Werbemittel richten sich nach diesen Vorgaben.
                 </p>
               </div>
             </div>
@@ -853,7 +872,7 @@ export function AutomationControlCenter({
             </label>
 
             <fieldset className="mt-4">
-              <legend className="text-sm font-bold text-slate-800">Neue generierte Assets</legend>
+              <legend className="text-sm font-bold text-slate-800">Neu erstellte Werbemittel</legend>
               <div className="mt-2 grid gap-3 sm:grid-cols-2">
                 <label className="flex cursor-pointer gap-3 rounded-xl border border-slate-200 p-4">
                   <input
@@ -864,8 +883,8 @@ export function AutomationControlCenter({
                     type="radio"
                   />
                   <span>
-                    <span className="block text-sm font-bold">Policy-autonom</span>
-                    <span className="mt-1 block text-xs leading-5 text-slate-500">Nur nach Moderation und innerhalb dieser Brand-Regeln.</span>
+                    <span className="block text-sm font-bold">Automatisch verwenden</span>
+                    <span className="mt-1 block text-xs leading-5 text-slate-500">Nach einer automatischen Prüfung und nur passend zu deinen Markenvorgaben.</span>
                   </span>
                 </label>
                 <label className="flex cursor-pointer gap-3 rounded-xl border border-slate-200 p-4">
@@ -877,8 +896,8 @@ export function AutomationControlCenter({
                     type="radio"
                   />
                   <span>
-                    <span className="block text-sm font-bold">Kundenprüfung</span>
-                    <span className="mt-1 block text-xs leading-5 text-slate-500">Neue Assets bleiben bis zur Freigabe blockiert.</span>
+                    <span className="block text-sm font-bold">Ich prüfe selbst</span>
+                    <span className="mt-1 block text-xs leading-5 text-slate-500">Neue Werbemittel werden erst nach deiner Freigabe verwendet.</span>
                   </span>
                 </label>
               </div>
@@ -907,7 +926,7 @@ export function AutomationControlCenter({
                 type="submit"
               >
                 <ImagePlus className="size-4" />
-                {brandPending ? "Wird versioniert …" : "Brand-Profil aktivieren"}
+                {brandPending ? "Wird gespeichert …" : "Markenvorgaben speichern"}
               </button>
             </div>
           </form>
@@ -989,11 +1008,11 @@ export function AutomationControlCenter({
                 <ShieldAlert className="size-5" />
               </span>
               <div>
-                <h3 className="font-extrabold">Sicherheitsschranke</h3>
+                <h3 className="font-extrabold">Sicherheitsmodus</h3>
                 <p className="mt-1 text-sm leading-6 text-slate-500">
                   Aktuell: <strong className="text-slate-800">{currentKillOption.label}</strong>
                   {killSwitch
-                    ? ` · ${killSwitch.reason}`
+                    ? ` · ${killSwitchReasonLabel(killSwitch.reason)}`
                     : " · Noch nicht freigegeben — Modus wählen und speichern"}
                 </p>
                 <p className="mt-2 text-xs leading-5 text-slate-500">
@@ -1068,9 +1087,9 @@ export function AutomationControlCenter({
                   <FileClock className="size-5" />
                 </span>
                 <div>
-                  <h3 className="font-extrabold">Unveränderliches Audit</h3>
+                  <h3 className="font-extrabold">Verlauf</h3>
                   <p className="mt-1 text-sm leading-6 text-slate-500">
-                    Kundenentscheidungen, Planung, Remote-Schritte und Reconciliation werden hashverkettet protokolliert.
+                    Hier siehst du jede Entscheidung und jede Änderung bei Meta. Einträge lassen sich nachträglich nicht verändern.
                   </p>
                 </div>
               </div>
@@ -1100,10 +1119,10 @@ export function AutomationControlCenter({
                         {EVENT_LABELS[event.eventType] ?? event.eventType.replaceAll("_", " ")}
                       </p>
                       <p className="mt-1 text-xs text-slate-500">
-                        #{event.sequence} · {event.actorType} · {formatDateTime(event.occurredAt)}
+                        {event.actorType === "CUSTOMER" ? "Von dir" : "Von Adbot"} · {formatDateTime(event.occurredAt)}
                       </p>
                       {event.errorClass ? (
-                        <p className="mt-1 text-xs font-semibold text-red-700">Fehlerklasse: {event.errorClass}</p>
+                        <p className="mt-1 text-xs font-semibold text-red-700">Hat nicht geklappt</p>
                       ) : null}
                     </div>
                   </div>
@@ -1111,8 +1130,8 @@ export function AutomationControlCenter({
               ) : (
                 <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center">
                   <Bot className="mx-auto size-6 text-slate-400" />
-                  <p className="mt-3 text-sm font-bold text-slate-700">Noch keine Control-Plane-Ereignisse</p>
-                  <p className="mt-1 text-xs leading-5 text-slate-500">Die erste Policy- oder Brand-Bestätigung eröffnet die Audit-Kette.</p>
+                  <p className="mt-3 text-sm font-bold text-slate-700">Noch keine Einträge</p>
+                  <p className="mt-1 text-xs leading-5 text-slate-500">Sobald du Einstellungen speicherst, erscheinen sie hier.</p>
                 </div>
               )}
             </div>
@@ -1120,13 +1139,13 @@ export function AutomationControlCenter({
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <div className="rounded-xl bg-blue-50 p-4 text-blue-950">
                 <Sparkles className="size-4 text-blue-600" />
-                <p className="mt-2 text-xs font-bold uppercase tracking-[0.14em] text-blue-700">Assets</p>
-                <p className="mt-1 text-sm font-semibold">Bestehende Brand-Assets zuerst, Generierung nur bei Bedarf.</p>
+                <p className="mt-2 text-xs font-bold uppercase tracking-[0.14em] text-blue-700">Werbemittel</p>
+                <p className="mt-1 text-sm font-semibold">Zuerst deine vorhandenen Bilder und Videos, neue nur bei Bedarf.</p>
               </div>
               <div className="rounded-xl bg-emerald-50 p-4 text-emerald-950">
                 <ShieldCheck className="size-4 text-emerald-600" />
-                <p className="mt-2 text-xs font-bold uppercase tracking-[0.14em] text-emerald-700">Reconciliation</p>
-                <p className="mt-1 text-sm font-semibold">Kein Erfolg ohne Remote-Read-back und lokale Bindung.</p>
+                <p className="mt-2 text-xs font-bold uppercase tracking-[0.14em] text-emerald-700">Kontrolle</p>
+                <p className="mt-1 text-sm font-semibold">Eine Änderung gilt erst als erledigt, wenn Meta sie bestätigt hat.</p>
               </div>
             </div>
           </div>

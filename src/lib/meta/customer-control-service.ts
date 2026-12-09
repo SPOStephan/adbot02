@@ -158,12 +158,11 @@ export async function authenticateMetaCustomer(): Promise<MetaCustomer> {
 
 function rpcFailure(operation: string, detail?: string | null): never {
   const trimmed = detail?.trim();
+  const message = `${operation} konnte nicht gespeichert werden. Bei Meta wurde nichts geändert. Bitte versuch es in ein paar Minuten noch einmal.`;
   serviceError(
     "control_command_failed",
     500,
-    trimmed
-      ? `${operation} konnte nicht sicher gespeichert werden. Es wurden keine unsicheren Änderungen ausgeführt. Details: ${trimmed}`
-      : `${operation} konnte nicht sicher gespeichert werden. Es wurden keine unsicheren Änderungen ausgeführt.`,
+    trimmed ? `${message} Support-Details: ${trimmed}` : message,
   );
 }
 
@@ -369,7 +368,7 @@ export async function saveCustomerPolicy(
     managedBudgetOwnerCount === null
   ) {
     rpcFailure(
-      "Die Autonomie-Policy",
+      "Deine Autonomie-Einstellung",
       error?.message ??
         (result
           ? "Unerwartete Antwort vom Policy-RPC."
@@ -603,7 +602,7 @@ function parseCustomerBudgetCanaryMaterializationResult(
   value: unknown,
 ): CustomerBudgetCanaryMaterializationResult {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
-    rpcFailure("Die Budget-Canary-Vorbereitung");
+    rpcFailure("Die Budget-Teständerung");
   }
   const record = value as Record<string, unknown>;
   if (
@@ -612,7 +611,7 @@ function parseCustomerBudgetCanaryMaterializationResult(
     !/^[0-9a-f-]{36}$/i.test(record.plan_id) ||
     typeof record.status !== "string"
   ) {
-    rpcFailure("Die Budget-Canary-Vorbereitung");
+    rpcFailure("Die Budget-Teständerung");
   }
   return {
     outcome: record.outcome,
@@ -630,7 +629,7 @@ export async function materializeCustomerBudgetCanary(
     serviceError(
       "fresh_sync_required",
       409,
-      "Vor der Canary-Vorbereitung ist ein aktueller erfolgreicher Meta-Abruf erforderlich.",
+      "Dafür braucht Adbot aktuelle Daten von Meta. Bitte ruf unter Kampagnen die Daten neu ab und versuch es dann noch einmal.",
     );
   }
 
@@ -643,7 +642,7 @@ export async function materializeCustomerBudgetCanary(
     serviceError(
       "read_snapshot_busy",
       409,
-      "Ein Meta-Sync oder Planer-Lauf ist aktiv. Bitte versuche die Canary-Vorbereitung in wenigen Minuten erneut.",
+      "Adbot holt gerade Daten von Meta. Bitte versuch es in ein paar Minuten noch einmal.",
     );
   }
 
@@ -664,7 +663,7 @@ export async function materializeCustomerBudgetCanary(
       serviceError(
         "canary_materialization_not_ready",
         409,
-        "Der Canary wurde nicht vorbereitet: Genau ein aktiver Budgetowner, Budget-only-Policy, FREEZE_WRITES, aktueller EUR-Snapshot, Caps und Cooldown müssen vollständig erfüllt sein.",
+        "Die Teständerung konnte nicht vorbereitet werden. Dafür muss Adbot genau ein Budget steuern, die Automatik darf nur Budgets ändern, der Sicherheitsmodus muss auf „Änderungen anhalten“ stehen, die Daten von Meta müssen aktuell sein und deine Limits müssen passen.",
       );
     }
     result = parseCustomerBudgetCanaryMaterializationResult(data);
@@ -680,14 +679,14 @@ export async function materializeCustomerBudgetCanary(
         serviceError(
           "read_lease_release_failed",
           500,
-          "Der Canary wurde nicht vorbereitet, weil die sichere Read-Lease nicht freigegeben werden konnte.",
+          "Adbot holt gerade Daten von Meta. Bitte versuch es in ein paar Minuten noch einmal.",
         );
       }
     }
   }
 
   if (!result) {
-    rpcFailure("Die Budget-Canary-Vorbereitung");
+    rpcFailure("Die Budget-Teständerung");
   }
   return result;
 }
@@ -708,7 +707,7 @@ export async function approveCustomerBudgetCanary(
     serviceError(
       "fresh_sync_required",
       409,
-      "Vor der Canary-Bestätigung ist ein aktueller erfolgreicher Meta-Abruf erforderlich.",
+      "Dafür braucht Adbot aktuelle Daten von Meta. Bitte ruf unter Kampagnen die Daten neu ab und versuch es dann noch einmal.",
     );
   }
 
@@ -728,7 +727,7 @@ export async function approveCustomerBudgetCanary(
     serviceError(
       "canary_not_ready",
       409,
-      "Der Budget-Canary ist nicht mehr exakt ausführbar. Bitte Sicherheitsmodus, Policy, Auswahl und aktuellen Meta-Abruf erneut prüfen.",
+      "Diese Budgetänderung passt nicht mehr zum aktuellen Stand. Bitte prüf Sicherheitsmodus, Automatik und Auswahl und lade die Seite neu.",
     );
   }
 
@@ -739,7 +738,7 @@ export async function approveCustomerBudgetCanary(
     typeof row?.executable_at !== "string" ||
     typeof row?.approved_at !== "string"
   ) {
-    rpcFailure("Die Budget-Canary-Bestätigung");
+    rpcFailure("Die Freigabe der Budgetänderung");
   }
 
   return {
@@ -1127,7 +1126,7 @@ export async function applyCustomerBlueprintCommand(
       p_required_inputs: command.requiredInputs,
     });
     if (error || typeof data !== "string") {
-      rpcFailure("Der Objective-Blueprint");
+      rpcFailure("Die Kampagnenvorlage");
     }
     return { blueprintId: data, status: "DRAFT" };
   }
@@ -1139,7 +1138,7 @@ export async function applyCustomerBlueprintCommand(
     p_blueprint_id: command.blueprintId,
   });
   if (error || typeof data !== "string") {
-    rpcFailure("Die Blueprint-Aktivierung");
+    rpcFailure("Die Aktivierung der Kampagnenvorlage");
   }
   return { blueprintId: data, status: "ACTIVE" };
 }
@@ -1159,7 +1158,7 @@ function syncedCreativeImageSource(content: unknown): {
     serviceError(
       "creative_image_unavailable",
       409,
-      "Das gewählte Meta-Creative enthält kein importierbares Bild.",
+      "Diese Anzeige enthält kein Bild, das Adbot übernehmen kann.",
     );
   }
   const record = content as SyncedCreativeContent;
@@ -1180,7 +1179,7 @@ function syncedCreativeImageSource(content: unknown): {
   serviceError(
     "creative_image_unavailable",
     409,
-    "Das gewählte Meta-Creative enthält kein importierbares Bild.",
+    "Diese Anzeige enthält kein Bild, das Adbot übernehmen kann.",
   );
 }
 
@@ -1193,7 +1192,7 @@ export async function importCustomerBrandAsset(
     serviceError(
       "fresh_marketing_sync_required",
       409,
-      "Bitte aktualisiere zuerst die Meta-Daten; der Creative-Import benötigt einen frischen vollständigen Sync.",
+      "Bitte ruf zuerst unter Kampagnen die aktuellen Daten von Meta ab.",
     );
   }
   const admin = createAdminClient();
@@ -1212,14 +1211,14 @@ export async function importCustomerBrandAsset(
     serviceError(
       "creative_lookup_failed",
       500,
-      "Das gewählte Meta-Creative konnte nicht sicher geprüft werden.",
+      "Diese Anzeige konnte nicht geprüft werden. Bitte versuch es noch einmal.",
     );
   }
   if (!creative) {
     serviceError(
       "creative_not_found",
       404,
-      "Das gewählte Meta-Creative gehört nicht zum verbundenen Werbekonto.",
+      "Diese Anzeige gehört nicht zu deinem verbundenen Werbekonto.",
     );
   }
 
@@ -1239,7 +1238,7 @@ export async function importCustomerBrandAsset(
     serviceError(
       "creative_import_failed",
       500,
-      "Das Meta-Creative konnte nicht sicher importiert werden.",
+      "Das Werbemittel konnte nicht übernommen werden. Bitte versuch es noch einmal.",
     );
   }
 
@@ -1423,7 +1422,7 @@ function launchPreparationFailureMessage(error: unknown): string {
     ],
     [
       /exposure snapshot/i,
-      "Der Budget-Snapshot für heute fehlt noch. Bitte erneut „Kampagne vorbereiten“ tippen.",
+      "Die Budgetdaten für heute fehlen noch. Bitte noch einmal auf „Kampagne vorbereiten“ tippen.",
     ],
     [
       /EUR Meta snapshot|current successful EUR/i,
@@ -1435,7 +1434,7 @@ function launchPreparationFailureMessage(error: unknown): string {
     ],
     [
       /brand asset|READY approved|Approved launch asset/i,
-      "Das Creative ist nicht startbereit. Bitte ein anderes Bild wählen oder neu hochladen.",
+      "Dieses Bild kann gerade nicht verwendet werden. Bitte wähle ein anderes oder lade es neu hoch.",
     ],
     [
       /destination must exactly match|exact launch host|verified domain|conversion_domain|Confirmed launch destination/i,
@@ -1447,7 +1446,7 @@ function launchPreparationFailureMessage(error: unknown): string {
     ],
     [
       /launch- and status-enabled|Active launch|Current launch- and status-enabled/i,
-      "Die Launch-Policy erlaubt aktuell keine neuen Kampagnen.",
+      "Unter Autonomie ist „Neue Anzeigen selbst starten“ ausgeschaltet. Schalte es ein, um neue Kampagnen zu starten.",
     ],
     [
       /blueprint/i,
@@ -1557,7 +1556,7 @@ function launchApprovalFailureMessage(error: unknown): string {
     ],
     [
       /Approved launch asset|brand asset|READY approved/i,
-      "Das Creative ist nicht mehr startbereit. Bitte Creative prüfen und erneut vorbereiten.",
+      "Dieses Bild kann nicht mehr verwendet werden. Bitte wähle ein anderes und bereite die Kampagne erneut vor.",
     ],
     [
       /Confirmed launch destination|verified domain|conversion_domain/i,
@@ -1937,7 +1936,7 @@ async function ensureLaunchExposureSnapshot(
     serviceError(
       "launch_policy_required",
       409,
-      "Eine aktive Launch-Policy ist erforderlich, bevor die Kampagne vorbereitet werden kann.",
+      "Bitte schalte unter Autonomie zuerst die Automatik ein und erlaube „Neue Anzeigen selbst starten“.",
     );
   }
 
@@ -2357,7 +2356,7 @@ async function assertLaunchConversionEventFitsBlueprint(
     serviceError(
       "launch_preparation_not_ready",
       409,
-      "Der Kampagnen-Blueprint für dieses Conversion-Ereignis wurde nicht gefunden.",
+      "Für dieses Kampagnenziel gibt es noch keine Vorlage. Bitte wähle ein anderes Ziel oder versuch es später erneut.",
     );
   }
   const template =
@@ -2551,7 +2550,7 @@ export async function materializeCustomerLaunch(
         serviceError(
           "read_lease_release_failed",
           500,
-          "Der Aktiv-Launch wurde nicht vorbereitet, weil die sichere Read-Lease nicht freigegeben werden konnte.",
+          "Adbot holt gerade Daten von Meta. Bitte versuch es in ein paar Minuten noch einmal.",
         );
       }
     }
@@ -3164,7 +3163,7 @@ export async function materializeCustomerOrganicBoost(
       serviceError(
         "organic_boost_preparation_not_ready",
         409,
-        "Der Beitrag-Push wurde nicht vorbereitet: FREEZE_WRITES, Boost-Einstellungen, Policy, Snapshot und Facebook-Beitrags-ID müssen erfüllt sein.",
+        "Dieser Beitrag konnte nicht vorbereitet werden. Prüf unter Autonomie die Einstellungen für Beitrag-Push und ob die Automatik an ist.",
       );
     }
     result = parseOrganicBoostResult(data);
@@ -3180,7 +3179,7 @@ export async function materializeCustomerOrganicBoost(
         serviceError(
           "read_lease_release_failed",
           500,
-          "Der Beitrag-Push wurde nicht vorbereitet, weil die sichere Read-Lease nicht freigegeben werden konnte.",
+          "Adbot holt gerade Daten von Meta. Bitte versuch es in ein paar Minuten noch einmal.",
         );
       }
     }
@@ -3224,7 +3223,7 @@ export async function approveCustomerOrganicBoost(
     serviceError(
       "organic_boost_approval_not_ready",
       409,
-      "Der Beitrag-Push ist nicht mehr exakt freigebbar. Bitte Fingerprint, FREEZE_WRITES und Plan erneut prüfen.",
+      "Dieser Beitrag-Push passt nicht mehr zum aktuellen Stand. Bitte lade die Seite neu und bereite ihn erneut vor.",
     );
   }
   if (

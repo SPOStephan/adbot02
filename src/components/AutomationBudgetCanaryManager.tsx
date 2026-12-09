@@ -64,7 +64,7 @@ async function postCanaryPreparation(body: {
   });
   const result = (await response.json().catch(() => null)) as CanaryResponse | null;
   if (!response.ok) {
-    throw new Error(result?.message ?? "Der Budget-Canary konnte nicht vorbereitet werden.");
+    throw new Error(result?.message ?? "Die Budget-Teständerung konnte nicht vorbereitet werden.");
   }
   return result ?? {};
 }
@@ -84,14 +84,14 @@ async function postCanaryApproval(body: {
   });
   const result = (await response.json().catch(() => null)) as CanaryResponse | null;
   if (!response.ok) {
-    throw new Error(result?.message ?? "Der Budget-Canary konnte nicht bestätigt werden.");
+    throw new Error(result?.message ?? "Die Budget-Teständerung konnte nicht bestätigt werden.");
   }
   return result ?? {};
 }
 
 function formatMinor(value: string, currency: string): string {
   const parsed = Number(value);
-  if (!Number.isSafeInteger(parsed)) return `${value} Minor Units`;
+  if (!Number.isSafeInteger(parsed)) return `${value} Cent`;
   return new Intl.NumberFormat("de-DE", {
     style: "currency",
     currency,
@@ -135,7 +135,7 @@ export function AutomationBudgetCanaryManager({
     if (!canPrepare || plans.length > 0) return;
 
     const confirmed = window.confirm(
-      "Einen gehaltenen Einmal-Canary vorbereiten? Adbot berechnet exakt 10 % weniger Tagesbudget. Dieser Schritt sendet noch nichts an Meta.",
+      "Teständerung vorbereiten? Adbot berechnet ein um genau 10 % niedrigeres Tagesbudget. Bei Meta ändert sich dadurch noch nichts.",
     );
     if (!confirmed) return;
 
@@ -149,7 +149,7 @@ export function AutomationBudgetCanaryManager({
       setNotice({
         tone: "success",
         message:
-          "Der 10-%-Canary wurde ausschließlich als eingefrorener Plan vorbereitet. Prüfe Betrag und Fingerprint; erst eine separate Freigabe darf ihn ausführbar machen.",
+          "Die Teständerung ist vorbereitet, aber noch nicht aktiv. Prüf den Betrag und gib sie unten frei, wenn alles passt.",
       });
       setPrepareReason("");
       setPrepareConfirmation("");
@@ -160,7 +160,7 @@ export function AutomationBudgetCanaryManager({
         message:
           error instanceof Error
             ? error.message
-            : "Der Budget-Canary konnte nicht vorbereitet werden.",
+            : "Die Budget-Teständerung konnte nicht vorbereitet werden.",
       });
     } finally {
       setPreparePending(false);
@@ -175,11 +175,11 @@ export function AutomationBudgetCanaryManager({
     if (!canConfirm || plan.approvedAt) return;
 
     const confirmed = window.confirm(
-      `Diesen realen Meta-Budget-Canary freigeben? ${formatMinor(
+      `Diese Budgetänderung bei Meta freigeben? ${formatMinor(
         plan.currentBudgetMinor,
         currency,
       )} werden zu ${formatMinor(plan.intendedBudgetMinor, currency)}. ` +
-        "Nach der Freigabe darf der nächste Executor-Lauf die Änderung an Meta senden.",
+        "Adbot überträgt die Änderung danach an Meta.",
     );
     if (!confirmed) return;
 
@@ -197,7 +197,7 @@ export function AutomationBudgetCanaryManager({
       setNotice({
         tone: "success",
         message:
-          "Der exakt angezeigte Budgetplan ist freigegeben. Der nächste Executor-Lauf darf ausschließlich diesen Plan an Meta senden.",
+          "Freigegeben. Adbot überträgt genau diese Budgetänderung in Kürze an Meta.",
       });
       setReason("");
       setConfirmation("");
@@ -208,7 +208,7 @@ export function AutomationBudgetCanaryManager({
         message:
           error instanceof Error
             ? error.message
-            : "Der Budget-Canary konnte nicht bestätigt werden.",
+            : "Die Budget-Teständerung konnte nicht bestätigt werden.",
       });
     } finally {
       setActivePlanId(null);
@@ -223,25 +223,24 @@ export function AutomationBudgetCanaryManager({
             <BadgeEuro className="size-5" />
           </span>
           <div>
-            <h3 className="font-extrabold">Budget-Canary</h3>
+            <h3 className="font-extrabold">Budgetänderung testen</h3>
             <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600">
-              Budgetpläne bleiben standardmäßig planbezogen eingefroren. Eine
-              Bestätigung gibt genau einen unveränderten Plan für den nächsten
-              Executor-Lauf frei.
+              Vorgeschlagene Budgetänderungen warten hier, bis du sie freigibst.
+              Jede Freigabe gilt nur für genau die angezeigte Änderung.
             </p>
           </div>
         </div>
         <span className="rounded-full bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-900">
-          {plans.length} prüfbare Pläne
+          {plans.length} Vorschläge
         </span>
       </div>
 
       <div className="mt-5 flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-100/70 p-4 text-amber-950">
         <ShieldAlert className="mt-0.5 size-4 shrink-0" />
         <p className="text-xs leading-5">
-          <strong>Reale Meta-Änderung:</strong> Nach der Bestätigung kann der
-          Executor das angezeigte Tagesbudget tatsächlich ändern. Andere
-          Kampagnen, Statusänderungen und neue Launches bleiben gesperrt.
+          <strong>Echte Änderung bei Meta:</strong> Nach deiner Freigabe ändert
+          Adbot das angezeigte Tagesbudget wirklich. Alle anderen Kampagnen
+          bleiben unverändert.
         </p>
       </div>
 
@@ -249,10 +248,10 @@ export function AutomationBudgetCanaryManager({
         <div className="mt-4 flex items-start gap-3 rounded-xl border border-slate-300 bg-white p-4 text-slate-700">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-700" />
           <p className="text-xs leading-5">
-            Bestätigungen sind gesperrt, bis genau ein Budgetowner verwaltet
-            wird, ein aktueller Meta-Abruf vorliegt, das Konto explizit auf
-            <strong> ALLOW</strong> steht und die aktive Policy ausschließlich
-            Budgetänderungen erlaubt.
+            Freigeben geht erst, wenn Adbot genau ein Budget steuert, die Daten
+            von Meta aktuell sind, der Sicherheitsmodus auf
+            <strong> Freigeben</strong> steht und die Automatik nur Budgets
+            ändern darf.
           </p>
         </div>
       ) : null}
@@ -275,13 +274,13 @@ export function AutomationBudgetCanaryManager({
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-5">
             <div className="text-center">
               <p className="font-extrabold text-slate-900">
-                Noch kein bestätigungsfähiger Budgetplan vorhanden
+                Noch keine Budgetänderung vorgeschlagen
               </p>
               <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-                Für den ersten Live-Nachweis kann Adbot einmalig einen
-                deterministischen Plan mit exakt <strong>10 % weniger</strong>
-                Tagesbudget erzeugen. Der Plan bleibt eingefroren und kann Meta
-                erst nach einer zweiten, fingerprintgebundenen Freigabe erreichen.
+                Zum Ausprobieren kann Adbot einmalig eine Änderung mit genau
+                <strong>10 % weniger</strong> Tagesbudget vorbereiten. Bei Meta
+                passiert erst etwas, wenn du sie danach noch einmal ausdrücklich
+                freigibst.
               </p>
             </div>
 
@@ -289,29 +288,30 @@ export function AutomationBudgetCanaryManager({
               <div className="mt-5 flex items-start gap-3 rounded-xl border border-slate-300 bg-slate-50 p-4 text-slate-700">
                 <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-700" />
                 <p className="text-xs leading-5">
-                  Die Vorbereitung ist gesperrt. Erforderlich sind genau ein
-                  verwalteter Budgetowner, ein erfolgreicher aktueller Meta-Abruf,
-                  EUR, <strong>FREEZE_WRITES</strong> und eine aktive Budget-only-Policy.
+                  Das geht gerade noch nicht. Dafür muss Adbot genau ein Budget
+                  steuern, die Daten von Meta müssen aktuell sein, das Konto muss in
+                  Euro abrechnen, der Sicherheitsmodus auf <strong>Änderungen anhalten</strong>
+                  stehen und die Automatik darf nur Budgets ändern.
                 </p>
               </div>
             ) : null}
 
             <form className="mx-auto mt-5 grid max-w-2xl gap-4" onSubmit={prepareCanary}>
               <label className="grid gap-2 text-left text-sm font-bold text-slate-800">
-                Begründung der Vorbereitung
+                Warum möchtest du das testen?
                 <textarea
                   className="min-h-24 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal outline-none transition focus:border-amber-600 focus:ring-4 focus:ring-amber-100"
                   disabled={!canPrepare || preparePending}
                   maxLength={500}
                   minLength={12}
                   onChange={(event) => setPrepareReason(event.target.value)}
-                  placeholder="Warum wird jetzt genau dieser einzelne, gehaltene 10-%-Canary vorbereitet?"
+                  placeholder="Zum Beispiel: Ich möchte sehen, ob die Automatik bei mir funktioniert."
                   required
                   value={prepareReason}
                 />
               </label>
               <label className="grid gap-2 text-left text-sm font-bold text-slate-800">
-                Zur Vorbereitung exakt „CANARY VORBEREITEN“ eingeben
+                Zur Sicherheit bitte „CANARY VORBEREITEN“ eintippen
                 <input
                   autoComplete="off"
                   className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal outline-none transition focus:border-amber-600 focus:ring-4 focus:ring-amber-100"
@@ -336,7 +336,7 @@ export function AutomationBudgetCanaryManager({
                 ) : (
                   <BadgeEuro className="size-4" />
                 )}
-                Gehaltenen 10-%-Plan vorbereiten
+                Teständerung vorbereiten
               </button>
             </form>
           </div>
@@ -408,14 +408,14 @@ export function AutomationBudgetCanaryManager({
 
                 <div className="mt-4 grid gap-2 text-xs leading-5 text-slate-600 sm:grid-cols-2">
                   <p>
-                    <strong>Planner-Grund:</strong> {plan.reason ?? "Regelbasierter Budgetvorschlag"}
+                    <strong>Grund:</strong> {plan.reason ?? "Vorschlag von Adbot"}
                   </p>
                   <p>
                     <strong>Gültig bis:</strong> {formatDate(plan.expiresAt)}
                   </p>
                   <p className="inline-flex items-center gap-2 sm:col-span-2">
                     <Fingerprint className="size-4 shrink-0" />
-                    <span className="font-mono">{plan.payloadHash.slice(0, 12)}…{plan.payloadHash.slice(-12)}</span>
+                    <span>Prüfnummer:</span> <span className="font-mono">{plan.payloadHash.slice(0, 12)}…{plan.payloadHash.slice(-12)}</span>
                   </p>
                 </div>
 
@@ -423,28 +423,28 @@ export function AutomationBudgetCanaryManager({
                   <div className="mt-5 flex items-start gap-3 rounded-xl bg-emerald-50 p-4 text-emerald-900">
                     <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
                     <p className="text-xs leading-5">
-                      Exakt dieser Fingerprint wurde am {formatDate(plan.approvedAt)}
-                      freigegeben. Änderungen am Plan würden eine neue
-                      Bestätigung erfordern.
+                      Du hast genau diese Änderung am {formatDate(plan.approvedAt)}{" "}
+                      freigegeben. Ändert sich etwas daran, fragt Adbot dich
+                      noch einmal.
                     </p>
                   </div>
                 ) : (
                   <form className="mt-5 grid gap-4" onSubmit={(event) => approvePlan(event, plan)}>
                     <label className="grid gap-2 text-sm font-bold text-slate-800">
-                      Begründung der Freigabe
+                      Warum gibst du die Änderung frei?
                       <textarea
                         className="min-h-24 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal outline-none transition focus:border-amber-600 focus:ring-4 focus:ring-amber-100"
                         disabled={!ready || pending}
                         maxLength={500}
                         minLength={12}
                         onChange={(event) => setReason(event.target.value)}
-                        placeholder="Warum wird genau dieser einzelne Canary jetzt freigegeben?"
+                        placeholder="Zum Beispiel: Betrag passt, kann losgehen."
                         required
                         value={reason}
                       />
                     </label>
                     <label className="grid gap-2 text-sm font-bold text-slate-800">
-                      Zur Bestätigung exakt „BUDGET ÄNDERN“ eingeben
+                      Zur Sicherheit bitte „BUDGET ÄNDERN“ eintippen
                       <input
                         autoComplete="off"
                         className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal outline-none transition focus:border-amber-600 focus:ring-4 focus:ring-amber-100"
@@ -469,7 +469,7 @@ export function AutomationBudgetCanaryManager({
                       ) : (
                         <ShieldAlert className="size-4" />
                       )}
-                      Exakt diesen Budgetplan freigeben
+                      Diese Budgetänderung freigeben
                     </button>
                   </form>
                 )}

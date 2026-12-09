@@ -23,7 +23,7 @@ assert.match(hints, /pixelId: typeof metaTracking\?\.pixelId === "string"/);
 const lead = read("src/components/LeadLaunchCanary.tsx");
 assert.match(lead, /initialFunnelIndex >= 0/);
 assert.match(lead, /action: "probe"/);
-assert.match(lead, /Conversions API jetzt prüfen/);
+assert.match(lead, /Server-Tracking jetzt prüfen/);
 assert.match(lead, /MetaAdAccountPicker accounts=\{adAccounts\} compact/);
 assert.match(lead, /Aktives Werbekonto für diese Prüfung/);
 assert.match(lead, /needsAdAccountSelection/);
@@ -64,7 +64,7 @@ assert.match(lead, /Kampagne an Meta übermittelt und aktiviert/);
 const traffic = read("src/components/TrafficLaunchCanary.tsx");
 assert.match(traffic, /optimization_goal: "LANDING_PAGE_VIEWS"/);
 assert.match(traffic, /Traffic \(Landingpage-Aufrufe\)/);
-assert.match(traffic, /Festes Meta-Optimierungsziel: Landingpage-Aufrufe/);
+assert.match(traffic, /Ziel: Besuche auf deiner Website/);
 assert.match(traffic, /funnelPurposeHint\?\.category === "employment"/);
 assert.match(traffic, /special_ad_categories = \["EMPLOYMENT"\]/);
 assert.match(traffic, /toMetaEmploymentAdSetTargeting\(geo\)/);
@@ -109,7 +109,7 @@ const adPreview = read("src/components/MetaAdPreviewGallery.tsx");
 assert.match(adPreview, /Meta-Anzeigenvorschau/);
 assert.match(adPreview, /Gesponsert/);
 assert.match(adPreview, /genau ein Motiv, einen Primary Text und eine Headline/);
-assert.match(adPreview, /repräsentative mögliche Kombinationen/);
+assert.match(adPreview, /Beispiele für mögliche Kombinationen/);
 assert.match(adPreview, /\/api\/media-library\/preview\?assetId=/);
 assert.match(adPreview, /von \$\{total\} möglichen Kombinationen/);
 
@@ -147,7 +147,7 @@ assert.match(navigation, /label: "Kampagne starten"/);
 
 const guide = read("src/lib/help/lead-funnel-setup.ts");
 assert.match(guide, /title: "Funnel mit Meta bewerben"/);
-assert.match(guide, /QualifiedLead/);
+assert.match(guide, /welche Anfragen wertvoll waren/);
 assert.doesNotMatch(guide, /Erster Live-Test|Lead-Canary|Traffic-Canary|Testbewerbung/);
 
 console.log("funnel-campaign-launch: ok");

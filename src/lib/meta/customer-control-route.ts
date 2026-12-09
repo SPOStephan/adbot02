@@ -62,7 +62,7 @@ export async function readControlJson(request: NextRequest): Promise<unknown> {
   if (!contentType.startsWith("application/json")) {
     throw new CustomerControlInputError(
       "invalid_content_type",
-      "Die Anfrage muss als JSON gesendet werden.",
+      "Die Anfrage war unvollständig. Bitte lade die Seite neu und versuch es noch einmal.",
     );
   }
 
@@ -89,7 +89,7 @@ export async function readControlJson(request: NextRequest): Promise<unknown> {
   } catch {
     throw new CustomerControlInputError(
       "invalid_json",
-      "Die Anfrage enthält kein gültiges JSON.",
+      "Die Anfrage war unvollständig. Bitte lade die Seite neu und versuch es noch einmal.",
     );
   }
 }

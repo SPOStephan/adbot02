@@ -60,7 +60,7 @@ const traffic = await readFile(
 );
 assert.match(traffic, /Struktur-Test/);
 assert.match(traffic, /2 Anzeigen/);
-assert.match(traffic, /2 Ad Sets/);
+assert.match(traffic, /2 Anzeigengruppen/);
 assert.match(traffic, /structuralAdCount/);
 assert.match(traffic, /structuralAds/);
 assert.match(traffic, /Anzeige 1/);

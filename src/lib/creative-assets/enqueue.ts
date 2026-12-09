@@ -238,7 +238,7 @@ export async function enqueueCreativeAssetGenerationJob(input: {
       if (/kill-switch|autonomous launch policy/i.test(message)) {
         throw new CustomerControlInputError(
           "policy_blocked",
-          "Aktive Launch-Policy und offener Kill-Switch sind erforderlich.",
+          "Bitte schalte unter Autonomie die Automatik ein und speichere beim Sicherheitsmodus „Freigeben“.",
         );
       }
       if (/Credit reservation/i.test(message)) {

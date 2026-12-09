@@ -291,7 +291,7 @@ async function requestAutomationControl<T extends ApiPayload>(
     throw new Error(
       typeof result.message === "string"
         ? result.message
-        : "Die Aktion konnte nicht sicher abgeschlossen werden.",
+        : "Das hat leider nicht geklappt. Bitte versuch es noch einmal.",
     );
   }
   return result;
@@ -366,7 +366,7 @@ export function AutomationOnboardingControls({
 
   const [hostname, setHostname] = useState("");
   const [registrableDomain, setRegistrableDomain] = useState("");
-  const [blueprintName, setBlueprintName] = useState("Traffic Blueprint");
+  const [blueprintName, setBlueprintName] = useState("Vorlage Website-Besuche");
   const [objective, setObjective] = useState<(typeof OBJECTIVES)[number]>(
     "OUTCOME_TRAFFIC",
   );
@@ -420,18 +420,18 @@ export function AutomationOnboardingControls({
 
   const gateItems = useMemo(
     () => [
-      { label: "ads_management", ready: writeScopeGranted },
-      { label: "EUR-Werbekonto", ready: currency === "EUR" },
-      { label: "Aktive Launch-Policy", ready: policyLaunchReady },
+      { label: "Meta-Berechtigung", ready: writeScopeGranted },
+      { label: "Werbekonto in Euro", ready: currency === "EUR" },
+      { label: "Automatik darf Anzeigen starten", ready: policyLaunchReady },
       {
-        label: "Kill-Switch FREEZE_WRITES",
+        label: "Sicherheitsmodus „Änderungen anhalten“",
         ready: killSwitchMode === "FREEZE_WRITES",
       },
-      { label: "Aktueller Exposure-Snapshot", ready: data.snapshotReady },
-      { label: "Verifizierte Domain", ready: verifiedDomains.length > 0 },
-      { label: "Aktiver Blueprint", ready: activeBlueprints.length > 0 },
-      { label: "Freigegebenes Brand-Asset", ready: data.brandAssets.length > 0 },
-      { label: "Aktives Brand-Profil", ready: Boolean(brandProfileId) },
+      { label: "Aktuelle Daten von Meta", ready: data.snapshotReady },
+      { label: "Bestätigte Website", ready: verifiedDomains.length > 0 },
+      { label: "Aktive Kampagnenvorlage", ready: activeBlueprints.length > 0 },
+      { label: "Freigegebenes Werbemittel", ready: data.brandAssets.length > 0 },
+      { label: "Markenvorgaben gespeichert", ready: Boolean(brandProfileId) },
     ],
     [
       activeBlueprints.length,
@@ -477,13 +477,13 @@ export function AutomationOnboardingControls({
       setDomainNotice({
         tone: "success",
         message:
-          "Die Domain ist als PENDING registriert. Bestätige sie im nächsten Schritt ausdrücklich.",
+          "Die Website ist hinzugefügt. Bitte bestätige sie jetzt noch.",
       });
       refresh();
     } catch (error) {
       setDomainNotice({
         tone: "error",
-        message: error instanceof Error ? error.message : "Die Domain konnte nicht registriert werden.",
+        message: error instanceof Error ? error.message : "Die Website konnte nicht hinzugefügt werden.",
       });
     } finally {
       setPendingAction(null);
@@ -500,13 +500,13 @@ export function AutomationOnboardingControls({
       });
       setDomainNotice({
         tone: "success",
-        message: "Die Domain wurde kundenseitig bestätigt und hashverkettet auditiert.",
+        message: "Die Website ist bestätigt.",
       });
       refresh();
     } catch (error) {
       setDomainNotice({
         tone: "error",
-        message: error instanceof Error ? error.message : "Die Domain konnte nicht bestätigt werden.",
+        message: error instanceof Error ? error.message : "Die Website konnte nicht bestätigt werden.",
       });
     } finally {
       setPendingAction(null);
@@ -522,7 +522,7 @@ export function AutomationOnboardingControls({
       try {
         payloadTemplate = JSON.parse(blueprintPayload);
       } catch {
-        throw new Error("Das Blueprint-JSON ist syntaktisch ungültig.");
+        throw new Error("Die Vorlage enthält einen Formatfehler. Bitte prüf die Klammern und Anführungszeichen.");
       }
       await postAutomationControl("/api/meta/automation/blueprint", {
         action: "save",
@@ -533,13 +533,13 @@ export function AutomationOnboardingControls({
       });
       setBlueprintNotice({
         tone: "success",
-        message: "Eine neue immutable Blueprint-Version wurde als DRAFT gespeichert.",
+        message: "Die Vorlage ist als Entwurf gespeichert. Aktiviere sie, um sie zu nutzen.",
       });
       refresh();
     } catch (error) {
       setBlueprintNotice({
         tone: "error",
-        message: error instanceof Error ? error.message : "Das Blueprint konnte nicht gespeichert werden.",
+        message: error instanceof Error ? error.message : "Die Vorlage konnte nicht gespeichert werden.",
       });
     } finally {
       setPendingAction(null);
@@ -556,13 +556,13 @@ export function AutomationOnboardingControls({
       });
       setBlueprintNotice({
         tone: "success",
-        message: "Das Blueprint ist aktiv; die vorherige aktive Version wurde atomar retired.",
+        message: "Die Vorlage ist jetzt aktiv und ersetzt die vorherige.",
       });
       refresh();
     } catch (error) {
       setBlueprintNotice({
         tone: "error",
-        message: error instanceof Error ? error.message : "Das Blueprint konnte nicht aktiviert werden.",
+        message: error instanceof Error ? error.message : "Die Vorlage konnte nicht aktiviert werden.",
       });
     } finally {
       setPendingAction(null);
@@ -572,7 +572,7 @@ export function AutomationOnboardingControls({
   async function importAsset(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!brandProfileId) {
-      setAssetNotice({ tone: "error", message: "Aktiviere zuerst ein Brand-Profil." });
+      setAssetNotice({ tone: "error", message: "Speichere zuerst deine Markenvorgaben." });
       return;
     }
     setPendingAction("asset-import");
@@ -585,13 +585,13 @@ export function AutomationOnboardingControls({
       setAssetNotice({
         tone: "success",
         message:
-          "Das Creative wurde serverseitig geladen, validiert, gehasht und als freigegebenes privates Brand-Asset importiert.",
+          "Das Werbemittel wurde aus Meta übernommen und steht dir jetzt zur Verfügung.",
       });
       refresh();
     } catch (error) {
       setAssetNotice({
         tone: "error",
-        message: error instanceof Error ? error.message : "Das Creative konnte nicht importiert werden.",
+        message: error instanceof Error ? error.message : "Das Werbemittel konnte nicht übernommen werden.",
       });
     } finally {
       setPendingAction(null);
@@ -610,7 +610,7 @@ export function AutomationOnboardingControls({
       setLaunchNotice({
         tone: "error",
         message:
-          "Die Vorbereitung bleibt blockiert, bis alle Gates grün sowie Begründung und exakte Vorbereitungsklausel vollständig sind.",
+          "Das geht erst, wenn alle Punkte oben grün sind und du eine Begründung sowie den Bestätigungstext eingegeben hast.",
       });
       return;
     }
@@ -678,7 +678,7 @@ export function AutomationOnboardingControls({
         !result.brandAssetIds?.length ||
         !result.preparedAt
       ) {
-        throw new Error("Der Server lieferte keine vollständige HELD-Plan-Vorschau.");
+        throw new Error("Die Vorschau konnte nicht geladen werden. Bitte versuch es noch einmal.");
       }
       const commonPlan: HeldLaunchPlanCommon = {
         id: result.planId,
@@ -701,7 +701,7 @@ export function AutomationOnboardingControls({
             result.budgetOwnerType !== "AD_SET") ||
           !result.dailyBudgetMinor
         ) {
-          throw new Error("Der Server lieferte keine vollständige Daily-HELD-Vorschau.");
+          throw new Error("Die Vorschau konnte nicht geladen werden. Bitte versuch es noch einmal.");
         }
         setMaterializedPlan({
           ...commonPlan,
@@ -716,7 +716,7 @@ export function AutomationOnboardingControls({
           !result.startTime ||
           !result.endTime
         ) {
-          throw new Error("Der Server lieferte keine vollständige Lifetime-HELD-Vorschau.");
+          throw new Error("Die Vorschau konnte nicht geladen werden. Bitte versuch es noch einmal.");
         }
         setMaterializedPlan({
           ...commonPlan,
@@ -727,7 +727,7 @@ export function AutomationOnboardingControls({
           endTime: result.endTime,
         });
       } else {
-        throw new Error("Der Server lieferte keinen gültigen Budgettyp.");
+        throw new Error("Die Budgetart konnte nicht erkannt werden. Bitte versuch es noch einmal.");
       }
       setLaunchPreparationConfirmation("");
       setLaunchApprovalReason(launchReason);
@@ -735,8 +735,8 @@ export function AutomationOnboardingControls({
         tone: "success",
         message:
           result.outcome === "EXISTING"
-            ? "Der identische HELD-Plan wurde wiedergefunden. Es wurde nichts an Meta gesendet."
-            : "Der Aktiv-Launch wurde als unveränderlicher HELD-Plan vorbereitet. Es wurde nichts an Meta gesendet.",
+            ? "Diese Kampagne war schon vorbereitet. Bei Meta hat sich nichts geändert."
+            : "Die Kampagne ist vorbereitet. Bei Meta hat sich noch nichts geändert. Prüf die Zusammenfassung unten und gib sie frei.",
       });
       refresh();
     } catch (error) {
@@ -745,7 +745,7 @@ export function AutomationOnboardingControls({
         message:
           error instanceof Error
             ? error.message
-            : "Der Aktiv-Launch konnte nicht sicher vorbereitet werden.",
+            : "Die Kampagne konnte nicht vorbereitet werden.",
       });
     } finally {
       setPendingAction(null);
@@ -763,7 +763,7 @@ export function AutomationOnboardingControls({
       setLaunchNotice({
         tone: "error",
         message:
-          "Die Freigabe bleibt blockiert, bis der HELD-Plan unverändert, FREEZE_WRITES aktiv und die exakte Freigabeklausel vollständig ist.",
+          "Freigeben geht erst, wenn der Sicherheitsmodus auf „Änderungen anhalten“ steht und du eine Begründung sowie den Bestätigungstext eingegeben hast.",
       });
       return;
     }
@@ -814,14 +814,14 @@ export function AutomationOnboardingControls({
         !result.executableAt ||
         !result.approvedAt
       ) {
-        throw new Error("Der Server lieferte keine gültige Aktiv-Launch-Freigabe.");
+        throw new Error("Die Freigabe konnte nicht bestätigt werden. Bitte versuch es noch einmal.");
       }
       setLaunchApprovalConfirmation("");
       setMaterializedPlan(null);
       setLaunchNotice({
         tone: "success",
         message:
-          "Der exakt gebundene Aktiv-Launch ist einmalig freigegeben. Alle Objekte entstehen zunächst PAUSED und werden erst nach vollständigem Read-back aktiviert.",
+          "Die Kampagne ist freigegeben. Adbot legt sie bei Meta erst pausiert an und schaltet sie ein, sobald alles geprüft ist.",
       });
       refresh();
     } catch (error) {
@@ -830,7 +830,7 @@ export function AutomationOnboardingControls({
         message:
           error instanceof Error
             ? error.message
-            : "Der Aktiv-Launch konnte nicht sicher freigegeben werden.",
+            : "Die Kampagne konnte nicht freigegeben werden.",
       });
     } finally {
       setPendingAction(null);
@@ -846,27 +846,27 @@ export function AutomationOnboardingControls({
     <div className="border-t border-slate-200 bg-slate-50/60 px-5 py-7 sm:px-7">
       <div className="mb-6 max-w-3xl">
         <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-blue-700">
-          Launch Readiness
+          Eigene Kampagne starten
         </p>
         <h2 className="mt-2 text-xl font-extrabold text-slate-950">
-          Voraussetzungen explizit anlegen und bestätigen
+          Alles vorbereiten, Schritt für Schritt
         </h2>
         <p className="mt-2 text-sm leading-6 text-slate-600">
-          Jede Stufe ist tenantgebunden und idempotent. Aktivierung, Import und Launch
-          bleiben ohne EUR, minimalen Schreibscope und vollständige Readiness fail-closed.
+          Leg hier Website, Vorlage und Werbemittel fest. Adbot startet erst etwas, wenn alles
+          vollständig ist, dein Werbekonto in Euro abrechnet und Meta die nötige Berechtigung erteilt hat.
         </p>
       </div>
 
       <div className="grid gap-5 xl:grid-cols-2">
         <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
           <ModuleHeader
-            description="Zuerst PENDING registrieren, danach separat bestätigen. Die Freigabe gilt exakt für den Hostnamen; die registrierbare Domain dient nur Meta als conversion_domain."
+            description="Füge die Website hinzu, auf die deine Anzeigen führen sollen, und bestätige sie danach. Die Freigabe gilt genau für diese Adresse."
             icon={Globe2}
-            title="1. Ziel-Domain"
+            title="1. Deine Website"
           />
           <form className="mt-5 grid gap-4 sm:grid-cols-2" onSubmit={registerDomain}>
             <label className="text-sm font-bold text-slate-800">
-              Hostname
+              Adresse der Website
               <input
                 className={inputClass}
                 onChange={(event) => setHostname(event.target.value)}
@@ -876,7 +876,7 @@ export function AutomationOnboardingControls({
               />
             </label>
             <label className="text-sm font-bold text-slate-800">
-              Registrierbare Domain (Meta)
+              Hauptdomain (ohne www)
               <input
                 className={inputClass}
                 onChange={(event) => setRegistrableDomain(event.target.value)}
@@ -891,7 +891,7 @@ export function AutomationOnboardingControls({
               type="submit"
             >
               <Globe2 className="size-4" />
-              {pendingAction === "domain-register" ? "Wird registriert …" : "Domain PENDING registrieren"}
+              {pendingAction === "domain-register" ? "Wird hinzugefügt …" : "Website hinzufügen"}
             </button>
           </form>
           <div className="mt-5 space-y-2">
@@ -904,7 +904,7 @@ export function AutomationOnboardingControls({
                   <div className="min-w-0">
                     <p className="truncate text-sm font-extrabold text-slate-900">{domain.hostname}</p>
                     <p className="mt-1 text-xs text-slate-500">
-                      {domain.status} · {domain.registrableDomain} · {displayDate(domain.customerConfirmedAt)}
+                      {domain.status === "PENDING" ? "Noch nicht bestätigt" : "Bestätigt"} · {domain.registrableDomain} · {displayDate(domain.customerConfirmedAt)}
                     </p>
                   </div>
                   {domain.status === "PENDING" ? (
@@ -919,18 +919,18 @@ export function AutomationOnboardingControls({
                       ) : (
                         <ShieldCheck className="size-4" />
                       )}
-                      Ausdrücklich bestätigen
+                      Bestätigen
                     </button>
                   ) : (
                     <span className="inline-flex items-center gap-2 text-xs font-extrabold text-emerald-700">
-                      <Check className="size-4" /> VERIFIED
+                      <Check className="size-4" /> Bestätigt
                     </span>
                   )}
                 </div>
               ))
             ) : (
               <p className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500">
-                Noch keine Domain registriert.
+                Noch keine Website hinzugefügt.
               </p>
             )}
           </div>
@@ -939,9 +939,9 @@ export function AutomationOnboardingControls({
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
           <ModuleHeader
-            description="Speichern erzeugt eine immutable DRAFT-Version; Aktivieren retired die vorherige aktive Version atomar."
+            description="Für Fortgeschrittene: Die Vorlage legt fest, wie Adbot neue Kampagnen anlegt. Speichern erstellt einen Entwurf, Aktivieren ersetzt die bisherige Vorlage."
             icon={FileJson2}
-            title="2. Objective-Blueprint"
+            title="2. Kampagnenvorlage"
           />
           <form className="mt-5" onSubmit={saveBlueprint}>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -956,7 +956,7 @@ export function AutomationOnboardingControls({
                 />
               </label>
               <label className="text-sm font-bold text-slate-800">
-                Meta-Ziel
+                Kampagnenziel
                 <select
                   className={inputClass}
                   onChange={(event) =>
@@ -971,7 +971,7 @@ export function AutomationOnboardingControls({
               </label>
             </div>
             <label className="mt-4 block text-sm font-bold text-slate-800">
-              Allowlisted Payload-Template · JSON
+              Technische Vorlage (nur für Fortgeschrittene)
               <textarea
                 className={`${inputClass} min-h-64 font-mono text-xs leading-5`}
                 onChange={(event) => setBlueprintPayload(event.target.value)}
@@ -980,8 +980,8 @@ export function AutomationOnboardingControls({
               />
             </label>
             <p className="mt-2 text-xs leading-5 text-slate-500">
-              `destination_url` wird beim Launch verlangt. Status, Budget, Page-ID,
-              Creative-Bild und Remote-Bindings werden serverseitig gesetzt.
+              Die Ziel-Website fragt Adbot beim Start ab. Budget, Status, Facebook-Seite
+              und Bild setzt Adbot automatisch.
             </p>
             <button
               className={`${buttonClass} mt-4 w-full sm:w-auto`}
@@ -989,7 +989,7 @@ export function AutomationOnboardingControls({
               type="submit"
             >
               <FileJson2 className="size-4" />
-              {pendingAction === "blueprint-save" ? "Wird versioniert …" : "Neue DRAFT-Version speichern"}
+              {pendingAction === "blueprint-save" ? "Wird gespeichert …" : "Als Entwurf speichern"}
             </button>
           </form>
           <div className="mt-5 space-y-2">
@@ -1003,7 +1003,7 @@ export function AutomationOnboardingControls({
                     {blueprint.name} · v{blueprint.version}
                   </p>
                   <p className="mt-1 text-xs text-slate-500">
-                    {blueprint.objective} · {blueprint.status}
+                    {blueprint.objective} · {blueprint.status === "ACTIVE" ? "Aktiv" : blueprint.status === "DRAFT" ? "Entwurf" : "Archiviert"}
                   </p>
                 </div>
                 {blueprint.status === "DRAFT" ? (
@@ -1016,7 +1016,7 @@ export function AutomationOnboardingControls({
                     <PlayCircle className="size-4" /> Aktivieren
                   </button>
                 ) : (
-                  <span className="text-xs font-extrabold text-emerald-700">ACTIVE</span>
+                  <span className="text-xs font-extrabold text-emerald-700">Aktiv</span>
                 )}
               </div>
             ))}
@@ -1026,20 +1026,20 @@ export function AutomationOnboardingControls({
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
           <ModuleHeader
-            description="Nur synchronisierte Creatives dieses Werbekontos; keine Browser-URL und kein kundenseitig behaupteter Hash."
+            description="Übernimm ein Bild aus einer Anzeige, die schon in diesem Werbekonto existiert."
             icon={ImageDown}
-            title="3. Vorhandenes Meta-Creative"
+            title="3. Vorhandenes Werbemittel"
           />
           <form className="mt-5" onSubmit={importAsset}>
             <label className="block text-sm font-bold text-slate-800">
-              Synchronisiertes Creative
+              Anzeige aus deinem Werbekonto
               <select
                 className={inputClass}
                 onChange={(event) => setSourceCreativeId(event.target.value)}
                 required
                 value={sourceCreativeId}
               >
-                <option value="">Creative wählen</option>
+                <option value="">Anzeige wählen</option>
                 {data.syncedCreatives.map((creative) => (
                   <option
                     disabled={!creative.hasImportableImage}
@@ -1064,7 +1064,7 @@ export function AutomationOnboardingControls({
               type="submit"
             >
               <ImageDown className="size-4" />
-              {pendingAction === "asset-import" ? "Wird geprüft und importiert …" : "Serverseitig importieren"}
+              {pendingAction === "asset-import" ? "Wird übernommen …" : "Übernehmen"}
             </button>
           </form>
           <div className="mt-5 grid gap-2 sm:grid-cols-2">
@@ -1072,7 +1072,7 @@ export function AutomationOnboardingControls({
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4" key={asset.id}>
                 <p className="truncate text-sm font-extrabold text-slate-900">{asset.originalFilename}</p>
                 <p className="mt-1 text-xs text-slate-500">
-                  {asset.width ?? "?"} × {asset.height ?? "?"} · {asset.metaImageHashPresent ? "Meta-Hash" : "Upload-Step"}
+                  {asset.width ?? "?"} × {asset.height ?? "?"} · {asset.metaImageHashPresent ? "Bereits bei Meta" : "Wird beim Start hochgeladen"}
                 </p>
               </div>
             ))}
@@ -1082,9 +1082,9 @@ export function AutomationOnboardingControls({
 
         <section className="rounded-2xl border border-blue-200 bg-white p-5 shadow-sm sm:p-6">
           <ModuleHeader
-            description="Bereitet unter FREEZE_WRITES einen unveränderlichen HELD-Plan vor. Erst eine separate Fingerprint-Freigabe erstellt alle Objekte PAUSED, prüft sie vollständig und aktiviert sie atomar."
+            description="Adbot bereitet die Kampagne zuerst nur vor. Erst nach deiner Freigabe legt Adbot sie bei Meta an, prüft alles und schaltet sie dann ein."
             icon={PlayCircle}
-            title="4. Active Launch"
+            title="4. Kampagne starten"
           />
           <div className="mt-5 grid gap-2 sm:grid-cols-3">
             {gateItems.map((gate) => (
@@ -1105,23 +1105,23 @@ export function AutomationOnboardingControls({
           <form className="mt-5" onSubmit={launch}>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="text-sm font-bold text-slate-800">
-                Aktiver Blueprint
+                Kampagnenvorlage
                 <select className={inputClass} onChange={(event) => setLaunchBlueprintId(event.target.value)} value={launchBlueprintId}>
-                  <option value="">Blueprint wählen</option>
+                  <option value="">Vorlage wählen</option>
                   {activeBlueprints.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.objective}</option>)}
                 </select>
               </label>
               <label className="text-sm font-bold text-slate-800">
-                Verifizierte Domain
+                Website
                 <select className={inputClass} onChange={(event) => setLaunchDomainId(event.target.value)} value={launchDomainId}>
-                  <option value="">Domain wählen</option>
+                  <option value="">Website wählen</option>
                   {verifiedDomains.map((item) => <option key={item.id} value={item.id}>{item.hostname}</option>)}
                 </select>
               </label>
               <label className="text-sm font-bold text-slate-800">
-                Brand-Asset
+                Werbemittel
                 <select className={inputClass} onChange={(event) => setLaunchAssetId(event.target.value)} value={launchAssetId}>
-                  <option value="">Asset wählen</option>
+                  <option value="">Werbemittel wählen</option>
                   {data.brandAssets.map((item) => <option key={item.id} value={item.id}>{item.originalFilename}</option>)}
                 </select>
               </label>
@@ -1138,12 +1138,12 @@ export function AutomationOnboardingControls({
                   }}
                   value={budgetType}
                 >
-                  <option value="DAILY">Tagesbudget · Daily v2</option>
-                  <option value="LIFETIME">Laufzeitbudget · Lifetime v3</option>
+                  <option value="DAILY">Tagesbudget</option>
+                  <option value="LIFETIME">Gesamtbudget für einen festen Zeitraum</option>
                 </select>
               </label>
               <label className="text-sm font-bold text-slate-800">
-                Budgetträger
+                Budget gilt für
                 <select
                   className={inputClass}
                   disabled={budgetType === "LIFETIME"}
@@ -1152,18 +1152,18 @@ export function AutomationOnboardingControls({
                   }
                   value={budgetOwnerType}
                 >
-                  <option value="AD_SET">Ad Set</option>
-                  <option value="CAMPAIGN">Kampagne</option>
+                  <option value="AD_SET">Anzeigengruppe</option>
+                  <option value="CAMPAIGN">Gesamte Kampagne</option>
                 </select>
                 {budgetType === "LIFETIME" ? (
                   <span className="mt-2 block text-xs font-medium leading-5 text-slate-500">
-                    Laufzeitbudgets sind ausschließlich auf Kampagnenebene zulässig.
+                    Ein Gesamtbudget gilt immer für die ganze Kampagne.
                   </span>
                 ) : null}
               </label>
               {budgetType === "DAILY" ? (
                 <label className="text-sm font-bold text-slate-800">
-                  Tagesbudget · EUR
+                  Tagesbudget in Euro
                   <input
                     className={inputClass}
                     inputMode="decimal"
@@ -1175,7 +1175,7 @@ export function AutomationOnboardingControls({
               ) : (
                 <>
                   <label className="text-sm font-bold text-slate-800">
-                    Laufzeitbudget gesamt · EUR
+                    Gesamtbudget in Euro
                     <input
                       className={inputClass}
                       inputMode="decimal"
@@ -1207,14 +1207,13 @@ export function AutomationOnboardingControls({
                     />
                   </label>
                   <p className="text-xs font-medium leading-5 text-slate-500 sm:col-span-2">
-                    Die lokal eingegebenen Zeitpunkte werden vor der Fingerprint-Bildung in UTC
-                    normalisiert. Zulässig sind mindestens 1 Stunde und höchstens 90 Tage; das
-                    Gesamtbudget wird nicht in ein Tagesbudget umgerechnet.
+                    Die Kampagne muss mindestens 1 Stunde und höchstens 90 Tage laufen. Meta
+                    verteilt das Gesamtbudget selbst über den Zeitraum.
                   </p>
                 </>
               )}
               <label className="text-sm font-bold text-slate-800">
-                HTTPS-Ziel
+                Ziel-Link (mit https://)
                 <input className={inputClass} onChange={(event) => setDestinationUrl(event.target.value)} placeholder="https://www.example.de/angebot" required type="url" value={destinationUrl} />
               </label>
               <label className="text-sm font-bold text-slate-800">
@@ -1222,11 +1221,11 @@ export function AutomationOnboardingControls({
                 <input className={inputClass} maxLength={240} onChange={(event) => setCampaignName(event.target.value)} value={campaignName} />
               </label>
               <label className="text-sm font-bold text-slate-800">
-                Ad-Set-Name · optional
+                Name der Anzeigengruppe · optional
                 <input className={inputClass} maxLength={240} onChange={(event) => setAdSetName(event.target.value)} value={adSetName} />
               </label>
               <label className="text-sm font-bold text-slate-800">
-                Creative-Name · optional
+                Name des Werbemittels · optional
                 <input className={inputClass} maxLength={240} onChange={(event) => setCreativeName(event.target.value)} value={creativeName} />
               </label>
               <label className="text-sm font-bold text-slate-800">
@@ -1234,7 +1233,7 @@ export function AutomationOnboardingControls({
                 <input className={inputClass} maxLength={240} onChange={(event) => setAdName(event.target.value)} value={adName} />
               </label>
               <label className="text-sm font-bold text-slate-800 sm:col-span-2">
-                Begründung für die Vorbereitung
+                Warum startest du diese Kampagne?
                 <textarea
                   className={inputClass}
                   maxLength={500}
@@ -1246,7 +1245,7 @@ export function AutomationOnboardingControls({
                 />
               </label>
               <label className="text-sm font-bold text-slate-800 sm:col-span-2">
-                Exakte Vorbereitungsklausel
+                Zur Sicherheit bitte „AKTIV-LAUNCH VORBEREITEN“ eintippen
                 <input
                   autoComplete="off"
                   className={inputClass}
@@ -1261,9 +1260,8 @@ export function AutomationOnboardingControls({
             </div>
 
             <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm font-semibold leading-6 text-blue-950">
-              Dieser Schritt erstellt ausschließlich einen unveränderlichen HELD-Plan mit
-              Fingerprint. Es werden noch keine Kampagne, kein Ad Set, kein Creative und
-              keine Ad an Meta gesendet.
+              Dieser Schritt bereitet die Kampagne nur vor. Bei Meta wird noch nichts angelegt
+              und es entstehen keine Kosten.
             </div>
             <button
               className={`${buttonClass} mt-4 w-full bg-slate-950 hover:bg-slate-800`}
@@ -1285,8 +1283,8 @@ export function AutomationOnboardingControls({
                 <CircleDot className="size-4" />
               )}
               {pendingAction === "launch-prepare"
-                ? "HELD-Plan wird fail-closed geprüft …"
-                : "Aktiv-Launch sicher vorbereiten"}
+                ? "Wird vorbereitet …"
+                : "Kampagne vorbereiten"}
             </button>
           </form>
           <NoticeBox notice={launchNotice} />
@@ -1295,15 +1293,15 @@ export function AutomationOnboardingControls({
             <div className="mt-5 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-amber-950">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs font-extrabold uppercase tracking-[0.14em]">
-                  Unveränderlicher Aktiv-Launch · HELD
+                  Vorbereitete Kampagne
                 </p>
                 <span className="rounded-full bg-amber-200 px-3 py-1 text-xs font-extrabold">
-                  Noch 0 Meta-Writes
+                  Noch nicht bei Meta
                 </span>
               </div>
               <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
                 <div>
-                  <dt className="font-extrabold">Plan-ID</dt>
+                  <dt className="font-extrabold">Nummer</dt>
                   <dd className="mt-1 break-all font-mono text-xs">{materializedPlan.id}</dd>
                 </div>
                 <div>
@@ -1311,7 +1309,7 @@ export function AutomationOnboardingControls({
                   <dd className="mt-1">{displayDate(materializedPlan.createdAt)}</dd>
                 </div>
                 <div className="sm:col-span-2">
-                  <dt className="font-extrabold">SHA-256-Fingerprint</dt>
+                  <dt className="font-extrabold">Prüfnummer</dt>
                   <dd className="mt-1 break-all font-mono text-xs">
                     {materializedPlan.payloadHash}
                   </dd>
@@ -1324,29 +1322,29 @@ export function AutomationOnboardingControls({
                   <dt className="font-extrabold">Budgetart</dt>
                   <dd className="mt-1">
                     {materializedPlan.budgetType === "DAILY"
-                      ? "Tagesbudget · Daily v2"
-                      : "Laufzeitbudget · Lifetime v3"}
+                      ? "Tagesbudget"
+                      : "Gesamtbudget für einen festen Zeitraum"}
                   </dd>
                 </div>
                 {materializedPlan.budgetType === "DAILY" ? (
                   <div>
                     <dt className="font-extrabold">Tagesbudget</dt>
                     <dd className="mt-1">
-                      {displayMinorUnits(materializedPlan.dailyBudgetMinor)} · {materializedPlan.budgetOwnerType}
+                      {displayMinorUnits(materializedPlan.dailyBudgetMinor)} · {materializedPlan.budgetOwnerType === "CAMPAIGN" ? "gesamte Kampagne" : "Anzeigengruppe"}
                     </dd>
                   </div>
                 ) : (
                   <>
                     <div>
-                      <dt className="font-extrabold">Laufzeitbudget gesamt</dt>
+                      <dt className="font-extrabold">Gesamtbudget</dt>
                       <dd className="mt-1">
-                        {displayMinorUnits(materializedPlan.lifetimeBudgetMinor)} · CAMPAIGN
+                        {displayMinorUnits(materializedPlan.lifetimeBudgetMinor)} · gesamte Kampagne
                       </dd>
                     </div>
                     <div className="sm:col-span-2">
                       <dt className="font-extrabold">Feste Laufzeit</dt>
                       <dd className="mt-1">
-                        {displayDate(materializedPlan.startTime)} bis {displayDate(materializedPlan.endTime)} · Europe/Berlin
+                        {displayDate(materializedPlan.startTime)} bis {displayDate(materializedPlan.endTime)} (deutsche Zeit)
                       </dd>
                       <dd className="mt-1 break-all font-mono text-xs">
                         {materializedPlan.startTime} → {materializedPlan.endTime} · UTC
@@ -1355,8 +1353,8 @@ export function AutomationOnboardingControls({
                   </>
                 )}
                 <div>
-                  <dt className="font-extrabold">Zielstatus nach vollständigem Read-back</dt>
-                  <dd className="mt-1 font-extrabold text-red-800">{materializedPlan.targetStatus}</dd>
+                  <dt className="font-extrabold">Status nach dem Start</dt>
+                  <dd className="mt-1 font-extrabold text-red-800">{materializedPlan.targetStatus === "ACTIVE" ? "Läuft" : "Pausiert"}</dd>
                 </div>
                 <div className="sm:col-span-2">
                   <dt className="font-extrabold">Ziel-URL</dt>
@@ -1367,29 +1365,29 @@ export function AutomationOnboardingControls({
                   <dd className="mt-1">{materializedPlan.campaignName}</dd>
                 </div>
                 <div>
-                  <dt className="font-extrabold">Ad Set</dt>
+                  <dt className="font-extrabold">Anzeigengruppe</dt>
                   <dd className="mt-1">{materializedPlan.adSetName}</dd>
                 </div>
                 <div>
-                  <dt className="font-extrabold">Creative</dt>
+                  <dt className="font-extrabold">Werbemittel</dt>
                   <dd className="mt-1">{materializedPlan.creativeName}</dd>
                 </div>
                 <div>
-                  <dt className="font-extrabold">Ad</dt>
+                  <dt className="font-extrabold">Anzeige</dt>
                   <dd className="mt-1">{materializedPlan.adName}</dd>
                 </div>
               </dl>
 
               <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-semibold leading-6 text-red-950">
-                Die folgende Freigabe kann Spend auslösen. Adbot erstellt alle vier Meta-Objekte
-                zunächst PAUSED, prüft Remote-IDs, Status, Budget, Laufzeit und Bindings und aktiviert
-                sie erst danach innerhalb derselben Saga. Bei jeder Abweichung wird gestoppt und
-                wieder auf FREEZE_WRITES gesetzt.
+                Achtung, ab dieser Freigabe entstehen echte Werbekosten. Adbot legt die Kampagne
+                bei Meta zuerst pausiert an, prüft Budget, Laufzeit und alle Einstellungen und
+                schaltet sie erst dann ein. Passt etwas nicht, stoppt Adbot sofort und hält alle
+                weiteren Änderungen an.
               </div>
 
               <form className="mt-4" onSubmit={approveLaunch}>
                 <label className="text-sm font-bold">
-                  Begründung für die reale Aktiv-Freigabe
+                  Warum gibst du die Kampagne frei?
                   <textarea
                     className={inputClass}
                     maxLength={500}
@@ -1401,7 +1399,7 @@ export function AutomationOnboardingControls({
                   />
                 </label>
                 <label className="mt-4 block text-sm font-bold">
-                  Exakte Freigabeklausel
+                  Zur Sicherheit bitte „AKTIV-LAUNCH FREIGEBEN“ eintippen
                   <input
                     autoComplete="off"
                     className={inputClass}
@@ -1429,8 +1427,8 @@ export function AutomationOnboardingControls({
                     <ShieldCheck className="size-4" />
                   )}
                   {pendingAction === "launch-approve"
-                    ? "Fingerprint und alle Gates werden geprüft …"
-                    : "Exakt diesen Aktiv-Launch freigeben"}
+                    ? "Wird geprüft …"
+                    : "Kampagne freigeben und starten"}
                 </button>
               </form>
             </div>
@@ -1438,12 +1436,12 @@ export function AutomationOnboardingControls({
 
           {data.recentLaunchPlans.length ? (
             <div className="mt-5">
-              <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-slate-500">Letzte Launch-Pläne</p>
+              <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-slate-500">Zuletzt vorbereitete Kampagnen</p>
               <div className="mt-2 space-y-2">
                 {data.recentLaunchPlans.map((plan) => (
                   <div className="flex items-center justify-between gap-3 rounded-lg bg-slate-100 px-3 py-2" key={plan.id}>
                     <span className="min-w-0 truncate font-mono text-xs text-slate-700">{plan.id}</span>
-                    <span className="shrink-0 text-xs font-extrabold text-slate-800">{plan.status} · {displayDate(plan.createdAt)}</span>
+                    <span className="shrink-0 text-xs font-extrabold text-slate-800">{plan.status === "RECONCILED" || plan.status === "SUCCEEDED" ? "Live" : plan.status === "HELD" ? "Vorbereitet" : plan.status === "FAILED" || plan.status === "REJECTED" || plan.status === "BLOCKED" ? "Fehlgeschlagen" : plan.status === "CANCELLED" ? "Abgebrochen" : "In Arbeit"} · {displayDate(plan.createdAt)}</span>
                   </div>
                 ))}
               </div>

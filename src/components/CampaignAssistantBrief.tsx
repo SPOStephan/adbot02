@@ -179,7 +179,7 @@ export function CampaignAssistantBrief({ briefs }: Props) {
           <form className="p-5 sm:p-7" onSubmit={submitBrief}>
             <h3 className="font-extrabold text-slate-900">Neuer Brief</h3>
             <p className="mt-1 text-sm leading-6 text-slate-500">
-              Ein Brief ist die Grundlage für spätere Creative-Vorschläge. Er
+              Ein Brief ist die Grundlage für spätere Vorschläge zu Bildern und Texten. Er
               wird nur in Adbot gespeichert.
             </p>
 

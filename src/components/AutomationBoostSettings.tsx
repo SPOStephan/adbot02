@@ -93,7 +93,7 @@ const MODE_OPTIONS: Array<{
     mode: "AUTO",
     title: "Vollautomatisch",
     description:
-      "Jeder neue Beitrag (laut Quellenfilter und Asset-Auswahl) wird mit dem festgelegten Tagesbudget und Zeitraum automatisch beworben.",
+      "Jeder neue Beitrag deiner ausgewählten Seiten und Profile wird automatisch mit deinem Tagesbudget und deiner Laufzeit beworben.",
   },
 ];
 
@@ -113,13 +113,13 @@ const SCOPE_OPTIONS: Array<{
 }> = [
   {
     value: "ALL",
-    title: "Alle verbundenen Assets",
+    title: "Alle verbundenen Seiten und Profile",
     description:
       "Neue Beiträge aller verbundenen Facebook-Seiten und Instagram-Konten werden berücksichtigt.",
   },
   {
     value: "SELECTED",
-    title: "Nur ausgewählte Assets",
+    title: "Nur ausgewählte Seiten und Profile",
     description:
       "Nur Beiträge der unten markierten Seiten und Konten werden vorbereitet oder automatisch beworben.",
   },
@@ -189,13 +189,13 @@ export function AutomationBoostSettings({
   const modeHint = useMemo(() => {
     if (boostMode === "AUTO") {
       return killSwitchMode === "ALLOW"
-        ? "Werbeziel: Interaktionen/Likes. Freigabe ist aktiv — erkannte Beiträge werden ohne weiteren Abruf beworben."
-        : "Werbeziel: Interaktionen/Likes. Erkannte Beiträge werden ohne weiteren Abruf beworben, sobald die Sicherheitsschranke oben auf „Freigeben“ steht und gespeichert ist.";
+        ? "Werbeziel: mehr Interaktionen und Likes. Die Freigabe ist aktiv, neue Beiträge werden automatisch beworben."
+        : "Werbeziel: mehr Interaktionen und Likes. Neue Beiträge werden automatisch beworben, sobald oben beim Sicherheitsmodus „Freigeben“ gespeichert ist.";
     }
     if (boostMode === "REVIEW") {
-      return "Neue Beiträge erscheinen zur Freigabe. Erst nach „BEITRAG BEWERBEN“ schreibt Adbot zu Meta.";
+      return "Neue Beiträge erscheinen zur Freigabe. Adbot bewirbt sie erst, wenn du „BEITRAG BEWERBEN“ bestätigst.";
     }
-    return "Kein Boost-Plan wird erzeugt.";
+    return "Adbot bewirbt keine Beiträge.";
   }, [boostMode, killSwitchMode]);
 
   function updateAssetDraft(assetId: string, patch: Partial<AssetDraft>) {
@@ -270,12 +270,12 @@ export function AutomationBoostSettings({
       const boostFollowUp =
         boostMode === "AUTO" && killSwitchMode === "ALLOW"
           ? ready > 0
-            ? ` ${ready} Boost-Plan/Pläne angelegt — Bewerbung startet ohne Extra-Klick.`
+            ? ` ${ready} Beitrag/Beiträge werden jetzt automatisch beworben.`
             : boost?.lastError
-              ? ` Planner: ${boost.status ?? "Fehler"} · ${boost.lastError}`
+              ? " Das Bewerben konnte noch nicht starten. Adbot versucht es automatisch erneut."
               : boost?.status
-                ? ` Planner-Status: ${boost.status}.`
-                : " Erkannte Beiträge werden jetzt ohne Extra-Klick beworben."
+                ? " Adbot prüft deine Beiträge und startet automatisch."
+                : " Neue Beiträge werden ab jetzt automatisch beworben."
           : "";
       setNotice({
         tone: "success",
@@ -283,7 +283,7 @@ export function AutomationBoostSettings({
           boostMode === "AUTO"
             ? killSwitchMode === "ALLOW"
               ? `Vollautomatik gespeichert.${boostFollowUp}`
-              : "Vollautomatik gespeichert. Noch kein automatischer Boost: Oben bei der Sicherheitsschranke „Freigeben“ wählen und auf „Freigabe speichern“ klicken."
+              : "Vollautomatik gespeichert. Noch kein automatischer Boost: Oben beim Sicherheitsmodus „Freigeben“ wählen und auf „Freigabe speichern“ klicken."
             : boostMode === "REVIEW"
               ? "Freigabe-Modus gespeichert: Neue Beiträge werden zur einzelnen Freigabe vorbereitet."
               : "Beitrag-Push ist ausgeschaltet.",
@@ -311,9 +311,9 @@ export function AutomationBoostSettings({
         <div>
           <h3 className="font-extrabold">Beitrag-Push</h3>
           <p className="mt-1 text-sm leading-6 text-slate-500">
-            Neue organische Beiträge erkennen und mit Fixed Budget bewerben. Standard-Werbeziel:
-            Interaktionen/Likes. Keine neuen Werbemittel nötig — der organische Beitrag selbst wird
-            beworben.
+            Adbot erkennt deine neuen Beiträge auf Facebook und Instagram und bewirbt sie mit einem
+            festen Budget. Ziel: mehr Interaktionen und Likes. Du brauchst keine extra Werbemittel,
+            beworben wird dein Beitrag selbst.
           </p>
         </div>
       </div>
@@ -360,7 +360,7 @@ export function AutomationBoostSettings({
       {autoNeedsAllow ? (
         <p className="mt-2 rounded-xl bg-amber-50 px-4 py-3 text-xs font-semibold leading-5 text-amber-950">
           Fast fertig: Vollautomatik kannst du schon speichern. Automatische Werbung startet
-          aber erst, wenn du oben bei der Sicherheitsschranke{" "}
+          aber erst, wenn du oben beim Sicherheitsmodus{" "}
           <strong>Freigeben</strong> auswählst und auf{" "}
           <strong>Freigabe speichern</strong> klickst. Nur auswählen reicht nicht.
         </p>
@@ -431,13 +431,13 @@ export function AutomationBoostSettings({
               <div>
                 <p className="text-sm font-bold text-slate-800">
                   {assetScope === "SELECTED"
-                    ? "Assets auswählen"
-                    : "Optionale Werte je Asset"}
+                    ? "Seiten und Profile auswählen"
+                    : "Eigene Werte je Seite (optional)"}
                 </p>
                 <p className="mt-1 text-xs leading-5 text-slate-500">
                   {assetScope === "SELECTED"
-                    ? "Markiere die Seiten und Konten, deren Beiträge gepusht werden sollen. Tagesbudget und Laufzeit je Asset sind optional und ersetzen dann die globalen Werte."
-                    : "Leer lassen = globale Werte unten. Nur ausfüllen, wenn eine Seite oder ein Konto abweichend laufen soll."}
+                    ? "Markiere die Seiten und Profile, deren Beiträge beworben werden sollen. Ein eigenes Tagesbudget oder eine eigene Laufzeit ist optional und gilt dann statt der Standardwerte unten."
+                    : "Leer lassen, um die Standardwerte unten zu nutzen. Nur ausfüllen, wenn eine Seite oder ein Profil anders laufen soll."}
                 </p>
               </div>
               {eligibleAssets.map((asset) => {
@@ -486,7 +486,7 @@ export function AutomationBoostSettings({
                                   dailyBudget: event.target.value,
                                 })
                               }
-                              placeholder={dailyBudget || "wie global"}
+                              placeholder={dailyBudget || "wie Standard"}
                               value={draft.dailyBudget}
                             />
                             <span className="absolute inset-y-0 right-3 flex items-center text-xs text-slate-400">
@@ -505,7 +505,7 @@ export function AutomationBoostSettings({
                                 durationDays: event.target.value,
                               })
                             }
-                            placeholder={durationDays || "wie global"}
+                            placeholder={durationDays || "wie Standard"}
                             type="number"
                             value={draft.durationDays}
                           />
@@ -518,8 +518,8 @@ export function AutomationBoostSettings({
             </div>
           ) : (
             <p className="sm:col-span-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-500">
-              Noch keine Facebook-Seiten oder Instagram-Konten verbunden. Verbinde zuerst Meta-
-              Assets, dann kannst du den Umfang festlegen.
+              Noch keine Facebook-Seiten oder Instagram-Profile verbunden. Verbinde zuerst deine
+              Seiten bei Meta, dann kannst du hier auswählen.
             </p>
           )}
 
@@ -534,7 +534,7 @@ export function AutomationBoostSettings({
                 value={effectiveBudgetMode}
               >
                 <option value="DAILY">Tagesbudget × Laufzeit</option>
-                <option value="LIFETIME">Laufzeitbudget gesamt</option>
+                <option value="LIFETIME">Gesamtbudget für die Laufzeit</option>
               </select>
             </label>
           ) : (
@@ -545,7 +545,7 @@ export function AutomationBoostSettings({
           )}
 
           <label className="text-sm font-bold text-slate-800">
-            Laufzeit (Tage) — global
+            Laufzeit in Tagen (Standard)
             <input
               className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 font-semibold"
               max={90}
@@ -559,7 +559,7 @@ export function AutomationBoostSettings({
 
           {effectiveBudgetMode === "DAILY" ? (
             <label className="text-sm font-bold text-slate-800">
-              Tagesbudget — global
+              Tagesbudget (Standard)
               <span className="relative mt-2 block">
                 <input
                   className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 pr-14 font-semibold"
@@ -575,7 +575,7 @@ export function AutomationBoostSettings({
             </label>
           ) : (
             <label className="text-sm font-bold text-slate-800">
-              Laufzeitbudget — global
+              Gesamtbudget (Standard)
               <span className="relative mt-2 block">
                 <input
                   className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 pr-14 font-semibold"
@@ -594,12 +594,12 @@ export function AutomationBoostSettings({
           <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950">
             <p className="font-bold">Werbeziel</p>
             <p className="mt-1 text-emerald-900/80">
-              Interaktionen / Likes (`OUTCOME_ENGAGEMENT` → `POST_ENGAGEMENT`)
+              Mehr Interaktionen und Likes
             </p>
           </div>
 
           <label className="text-sm font-bold text-slate-800">
-            Optionaler CTA-Typ
+            Button-Text (optional)
             <input
               className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 font-semibold"
               onChange={(event) => setCtaType(event.target.value)}
@@ -608,7 +608,7 @@ export function AutomationBoostSettings({
             />
           </label>
           <label className="text-sm font-bold text-slate-800 sm:col-span-2">
-            Optionales CTA-Linkziel (HTTPS)
+            Link für den Button (optional, mit https://)
             <input
               className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 font-semibold"
               onChange={(event) => setDestinationUrl(event.target.value)}
@@ -638,7 +638,7 @@ export function AutomationBoostSettings({
         type="submit"
       >
         <Save className="size-4" />
-        {pending ? "Wird gespeichert …" : "Beitrag-Push-Modus speichern"}
+        {pending ? "Wird gespeichert …" : "Beitrag-Push speichern"}
       </button>
     </form>
   );

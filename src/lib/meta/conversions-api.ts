@@ -79,18 +79,18 @@ export function connectionCapiCustomerMessage(
   extras?: { listedCount?: number },
 ): string {
   if (status === "ok") {
-    return "CAPI über die Meta-Verbindung funktioniert. Lead und Gut/Schlecht gehen über Adbot — ohne Events-Manager-Token.";
+    return "Das Tracking funktioniert. Neue Kontakte und deine Bewertungen (gut/schlecht) meldet Adbot automatisch an Meta, ohne dass du etwas einrichten musst.";
   }
   if (status === "denied") {
-    return "Die Meta-Verbindung darf dieses Pixel nicht per Conversions API beschreiben. Listing allein reicht nicht: Pixel/Dataset in der Login-for-Business-Konfiguration zuweisen, dann Meta trennen und neu verbinden. Ein Events-Manager-Token ist nicht der Kundenweg.";
+    return "Adbot darf für dieses Pixel noch keine Daten an Meta senden. Bitte trenne Meta und verbinde es neu. Wähle dabei im Meta-Fenster auch dein Pixel aus.";
   }
   if (status === "untested") {
     if (extras?.listedCount === 0) {
-      return "Über die Meta-Verbindung sind keine Pixel sichtbar. In der Login-for-Business-Konfiguration muss das Pixel/Dataset als Asset enthalten sein. Danach Meta trennen und neu verbinden — mit ausdrücklicher Pixel-Auswahl.";
+      return "Adbot sieht noch kein Pixel. Bitte trenne Meta und verbinde es neu. Wähle dabei im Meta-Fenster auch dein Pixel aus.";
     }
-    return "CAPI über die Meta-Verbindung ist noch nicht geprüft.";
+    return "Das Tracking ist noch nicht geprüft.";
   }
-  return "Die CAPI-Prüfung über die Meta-Verbindung ist technisch fehlgeschlagen. Bitte später erneut prüfen. Ein Events-Manager-Token ist nicht der Kundenweg.";
+  return "Die Prüfung hat gerade nicht geklappt. Bitte versuch es später noch einmal.";
 }
 
 export function listPixelsEmptyMessage(): string {
@@ -98,7 +98,7 @@ export function listPixelsEmptyMessage(): string {
 }
 
 export function listPixelsDeniedMessage(): string {
-  return "Meta hat die Pixel-Liste über die Verbindung abgelehnt. Pixel sind oft ein eigenes Asset (nicht automatisch mit dem Werbekonto). Pixel/Dataset in der Login-for-Business-Konfiguration zuweisen, dann Meta neu verbinden.";
+  return "Meta zeigt Adbot deine Pixel noch nicht an. Das Pixel muss beim Verbinden extra ausgewählt werden. Bitte verbinde Meta neu und wähle im Meta-Fenster auch dein Pixel aus.";
 }
 
 export function buildCapiProbeEvent(input: {

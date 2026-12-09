@@ -71,7 +71,7 @@ export type MetaNotice = {
 const META_ERROR_MESSAGES: Record<string, string> = {
   cancelled: "Die Meta-Verbindung wurde abgebrochen. Es wurden keine Änderungen gespeichert.",
   provider: "Meta konnte die Autorisierung nicht abschließen. Bitte versuche es erneut.",
-  configuration: "Der Meta-Connector ist noch nicht vollständig konfiguriert.",
+  configuration: "Die Verbindung zu Meta ist bei Adbot gerade nicht verfügbar. Bitte versuch es später noch einmal.",
   missing_response: "Meta hat keine vollständige Antwort zurückgegeben. Bitte starte die Verbindung erneut.",
   invalid_state: "Die Sicherheitsprüfung ist abgelaufen oder ungültig. Bitte starte die Verbindung erneut.",
   scope_validation: "Im Meta-Dialog wurde eine benötigte Berechtigung abgewählt. Bitte erneut verbinden und alle Berechtigungen aktiviert lassen.",
@@ -82,9 +82,9 @@ const META_ERROR_MESSAGES: Record<string, string> = {
   missing_ad_account_targets: "Meta hat keine Werbekonto-IDs aus der Dialog-Auswahl geliefert. Bitte trenne Meta vollständig und verbinde erneut mit ausdrücklicher Werbekonto-Auswahl.",
   missing_instagram_targets: "Meta hat keine Instagram-IDs aus der Dialog-Auswahl geliefert. Bitte trenne Meta vollständig und verbinde erneut mit ausdrücklicher Instagram-Auswahl.",
   storage: "Die Verbindung konnte nicht sicher gespeichert werden. Es wurde keine Verbindung aktiviert.",
-  extend_storage: "Die zusätzlichen Assets konnten nicht gespeichert werden. Bestehende Verbindungen bleiben unverändert.",
-  extend_no_assets: "Meta hat keine neuen Assets aus der Dialog-Auswahl geliefert. Bestehende Verbindungen bleiben unverändert — bitte im Dialog die zusätzlichen Seiten/Konten auswählen.",
-  extend_stale_system_user: "Meta lieferte ein Token ohne neue Ziel-IDs. Für additive Erweiterung bitte im Dialog die neuen Assets explizit wählen; bei Bedarf Meta einmal sicher neu verbinden.",
+  extend_storage: "Die zusätzlichen Seiten oder Konten konnten nicht gespeichert werden. Deine bestehende Verbindung bleibt unverändert.",
+  extend_no_assets: "Meta hat keine neuen Seiten oder Konten geliefert. Deine bestehende Verbindung bleibt unverändert. Bitte wähle im Meta-Fenster die zusätzlichen Seiten oder Konten aus.",
+  extend_stale_system_user: "Meta hat keine neuen Seiten oder Konten geliefert. Bitte wähle im Meta-Fenster die neuen Seiten oder Konten ausdrücklich aus. Falls das nicht hilft, verbinde Meta einmal neu.",
   extend_start: "Der Erweiterungs-Dialog konnte nicht gestartet werden. Bestehende Verbindungen bleiben unverändert.",
   callback: "Die Meta-Antwort konnte nicht verarbeitet werden. Bitte starte die Verbindung erneut.",
 };
@@ -142,9 +142,9 @@ function getMetaNotice(
   if (meta === "extended") {
     return {
       tone: "success",
-      title: "Meta-Assets wurden erweitert.",
+      title: "Weitere Seiten und Konten wurden hinzugefügt.",
       message:
-        "Neue Seiten oder Konten wurden additiv hinzugefügt. Bereits verbundene Assets und der Kampagnenstand bleiben erhalten. Bitte einmal Abruf starten.",
+        "Die neuen Seiten oder Konten sind jetzt zusätzlich verbunden. Alles Bisherige bleibt erhalten. Bitte starte einmal den Abruf.",
     };
   }
 
@@ -162,7 +162,7 @@ function getMetaNotice(
         parts.push(`Unerlaubt/zusätzlich: ${unexpectedScopes}`);
       }
       if (parts.length) {
-        message = `${message} ${parts.join(". ")}. Erlaubt sind nur: ads_read, ads_management, instagram_basic, pages_read_engagement, pages_show_list.`;
+        message = `${message} (Technische Details für den Support: ${parts.join(". ")}.)`;
       }
     }
 
@@ -403,20 +403,20 @@ async function loadCustomerDashboardImpl(
               : "Verbunden"
           : platform.configured
             ? "Bereit zur Verbindung"
-            : "API-Zugang noch nicht hinterlegt",
+            : "Bald verfügbar",
       connected: Boolean(account),
       badge:
         isMeta && platform.configured
           ? platformAccountReadFailed
-            ? "Lesestatus prüfen"
+            ? "Status wird geprüft"
             : metaWriteScopeGranted
               ? "Vollständig verbunden"
               : "Berechtigung fehlt"
           : isOpenAIAds && platform.configured
-            ? "Advertiser API live"
+            ? "Verfügbar"
           : undefined,
       helperText: isOpenAIAds
-        ? "In zwei Schritten verbinden: Key im OpenAI Ads Manager erstellen, in Adbot einfügen und das erkannte Werbekonto direkt bestätigen lassen."
+        ? "In zwei Schritten verbinden: Zugangsschlüssel im ChatGPT-Werbeportal erstellen, hier einfügen und das erkannte Werbekonto bestätigen."
         : isMeta
         ? platformAccountReadFailed
           ? "Die Verbindung konnte gerade nicht geladen werden und bleibt unverändert. Bitte Seite neu laden, nicht neu verbinden."

@@ -304,7 +304,7 @@ function parseLandingUrl(raw: string): { href: string; hostname: string } {
   }
   if (url.username || url.password || url.port || url.hash) {
     throw new Error(
-      "URL ohne Benutzer, Passwort, Port oder Hash-Fragment verwenden.",
+      "Bitte nutze eine normale Webadresse ohne Zusätze wie Benutzername, Passwort oder #.",
     );
   }
   const hostname = url.hostname.toLowerCase();
@@ -346,7 +346,7 @@ function parseDailyBudgetMinor(value: string): string {
   const normalized = value.trim().replace(",", ".");
   if (!/^\d+(?:\.\d{1,2})?$/.test(normalized)) {
     throw new Error(
-      "Das Tagesbudget muss ein positiver EUR-Betrag mit höchstens zwei Nachkommastellen sein.",
+      "Bitte gib das Tagesbudget als Euro-Betrag ein, zum Beispiel 20 oder 19,50.",
     );
   }
   const [major, fraction = ""] = normalized.split(".");
@@ -887,12 +887,12 @@ export function LeadLaunchCanary({
   const gates = useMemo(
     () => [
       { label: "Meta-Berechtigung", ready: writeScopeGranted },
-      { label: "Währung EUR", ready: currency === "EUR" },
+      { label: "Werbekonto in Euro", ready: currency === "EUR" },
       ...(adAccounts.length > 1
         ? [{ label: "Werbekonto gewählt", ready: !needsAdAccountSelection }]
         : []),
       { label: "Pixel bestätigt", ready: Boolean(selectedPixel) },
-      { label: "Conversions API", ready: qualityCapiReady },
+      { label: "Server-Tracking", ready: qualityCapiReady },
       { label: "Ziel-URL geprüft", ready: !purposeLookupPending },
       ...(detectedPurposeHint
         ? [{ label: "Funnel-Tracking aktiv", ready: funnelTrackingReady }]
@@ -930,7 +930,7 @@ export function LeadLaunchCanary({
       setNotice({
         tone: "error",
         message:
-          "Bitte wähle direkt im Bereich „Pixel und Conversions API“ zuerst das aktive Werbekonto.",
+          "Bitte wähle direkt im Bereich „Pixel und Server-Tracking“ zuerst das aktive Werbekonto.",
       });
       return;
     }
@@ -948,13 +948,13 @@ export function LeadLaunchCanary({
         throw new Error(
           typeof result.message === "string"
             ? result.message
-            : "Die Conversions API konnte nicht bestätigt werden.",
+            : "Die Server-Tracking konnte nicht bestätigt werden.",
         );
       }
       setNotice({
         tone: "success",
         message:
-          "Conversions API bestätigt. Der Pixel wurde erneut sicher mit den Adbot-Funnel synchronisiert.",
+          "Server-Tracking bestätigt. Der Pixel wurde erneut sicher mit den Adbot-Funnel synchronisiert.",
       });
       refresh();
     } catch (error) {
@@ -963,7 +963,7 @@ export function LeadLaunchCanary({
         message:
           error instanceof Error
             ? error.message
-            : "Die Conversions API konnte nicht geprüft werden.",
+            : "Die Server-Tracking konnte nicht geprüft werden.",
       });
     } finally {
       setCapiPending(false);
@@ -1053,7 +1053,7 @@ export function LeadLaunchCanary({
         objective: "OUTCOME_LEADS",
       });
       if (!result.primaryText || !result.headline) {
-        throw new Error("Server lieferte unvollständige Textvorschläge.");
+        throw new Error("Die Textvorschläge waren unvollständig. Bitte versuch es noch einmal.");
       }
       setPrimaryTexts([result.primaryText]);
       setHeadlines([result.headline]);
@@ -1158,7 +1158,7 @@ export function LeadLaunchCanary({
       },
     );
     if (!saved.blueprintId) {
-      throw new Error("Lead-Blueprint konnte nicht gespeichert werden.");
+      throw new Error("Die Kampagnenvorlage konnte nicht gespeichert werden.");
     }
     await apiJson("POST", "/api/meta/automation/blueprint", {
       action: "activate",
@@ -1222,7 +1222,7 @@ export function LeadLaunchCanary({
     try {
       if (!gatesReady || !selectedPixel) {
         throw new Error(
-          "Bitte vervollständige zuerst Meta-Berechtigung, Pixel, Conversions API, Funnel-Tracking und Werbemittel.",
+          "Bitte vervollständige zuerst Meta-Berechtigung, Pixel, Server-Tracking, Funnel-Tracking und Werbemittel.",
         );
       }
       if (!assetId) {
@@ -1281,7 +1281,7 @@ export function LeadLaunchCanary({
     try {
       if (!gatesReady || !selectedPixel) {
         throw new Error(
-          "Bitte vervollständige zuerst Meta-Berechtigung, Pixel, Conversions API, Funnel-Tracking und Werbemittel.",
+          "Bitte vervollständige zuerst Meta-Berechtigung, Pixel, Server-Tracking, Funnel-Tracking und Werbemittel.",
         );
       }
       if (!assetId) {
@@ -1430,7 +1430,7 @@ export function LeadLaunchCanary({
         !result.adName ||
         !result.brandAssetIds?.length
       ) {
-        throw new Error("Server lieferte keine vollständige HELD-Vorschau.");
+        throw new Error("Die Vorschau konnte nicht geladen werden. Bitte versuch es noch einmal.");
       }
 
       const preparedPlan: HeldPlan = {
@@ -1546,7 +1546,7 @@ export function LeadLaunchCanary({
       (result.executionState !== "ACTIVE" && result.executionState !== "QUEUED")
     ) {
       throw new Error(
-        "Der vollständige Meta-Start wurde vom Server nicht bestätigt. Derselbe Startplan bleibt gespeichert.",
+        "Meta hat den Start noch nicht bestätigt. Deine Kampagne bleibt gespeichert, du kannst es gleich noch einmal versuchen.",
       );
     }
     const studyPlanId = plan.useMetaExperiment ? plan.id : null;
@@ -1561,11 +1561,11 @@ export function LeadLaunchCanary({
           { planId: studyPlanId },
         );
         if (study.studyId) {
-          experimentNote = ` Meta-Experiment ${study.studyId} angelegt.`;
+          experimentNote = " A/B-Test bei Meta gestartet.";
           setPendingStudyPlanId(null);
         }
       } catch (error) {
-        experimentNote = ` Meta-Experiment noch nicht angelegt: ${
+        experimentNote = ` A/B-Test bei Meta noch nicht gestartet: ${
           error instanceof Error ? error.message : "bitte später erneut versuchen"
         }`;
       }
@@ -1616,12 +1616,12 @@ export function LeadLaunchCanary({
         { planId: pendingStudyPlanId },
       );
       if (!study.studyId) {
-        throw new Error("Meta hat keine Experiment-ID zurückgegeben.");
+        throw new Error("Meta hat den A/B-Test nicht bestätigt.");
       }
       setPendingStudyPlanId(null);
       setNotice({
         tone: "success",
-        message: `Meta-Experiment ${study.studyId} angelegt.`,
+        message: "A/B-Test bei Meta gestartet.",
       });
     } catch (error) {
       setNotice({
@@ -1629,7 +1629,7 @@ export function LeadLaunchCanary({
         message:
           error instanceof Error
             ? error.message
-            : "Meta-Experiment konnte nicht angelegt werden.",
+            : "Der A/B-Test konnte bei Meta nicht gestartet werden.",
       });
     } finally {
       setPending(false);
@@ -1833,7 +1833,7 @@ export function LeadLaunchCanary({
                   ) : (
                     <PlayCircle className="size-4" />
                   )}
-                  Meta-Experiment erneut versuchen
+                  A/B-Test erneut versuchen
                 </button>
               ) : null}
               <div className="mt-5 flex flex-wrap gap-3">
@@ -1944,7 +1944,7 @@ export function LeadLaunchCanary({
               : "border-amber-200 bg-amber-50 text-amber-950"
           }`}
         >
-          <p className="font-extrabold">Pixel und Conversions API</p>
+          <p className="font-extrabold">Pixel und Server-Tracking</p>
           {selectedPixel ? (
             <p className="mt-1 text-xs leading-5">
               {selectedPixel.label || "Meta Pixel"} · {selectedPixel.pixelId} ·{" "}
@@ -1963,7 +1963,7 @@ export function LeadLaunchCanary({
                 Aktives Werbekonto für diese Prüfung
               </p>
               <p className="mt-1 text-xs leading-5 text-slate-600">
-                Wähle hier das Werbekonto aus. Danach kann Adbot die Conversions API
+                Wähle hier das Werbekonto aus. Danach kann Adbot die Server-Tracking
                 und die zugehörigen Kampagnendaten eindeutig prüfen.
               </p>
               <MetaAdAccountPicker accounts={adAccounts} compact />
@@ -1988,7 +1988,7 @@ export function LeadLaunchCanary({
                   ? "Zuerst Werbekonto wählen"
                 : qualityCapiReady
                   ? "Funnel-Tracking synchronisieren"
-                  : "Conversions API jetzt prüfen"}
+                  : "Server-Tracking jetzt prüfen"}
             </button>
           ) : null}
         </div>
@@ -2225,7 +2225,7 @@ export function LeadLaunchCanary({
           <span className="mt-1 block text-xs font-medium text-slate-500">
             {isLeadEvent
               ? "Standard: Meta optimiert auf das Pixel-Ereignis „Lead“."
-              : `Meta optimiert auf „${selectedConversionEvent.pixelEventName}“ (${selectedConversionEvent.campaignObjective}, OFFSITE_CONVERSIONS). Dieses Ereignis muss auf deiner Website am Pixel ankommen, sonst fehlt Meta das Signal.`}
+              : `Meta optimiert auf „${selectedConversionEvent.pixelEventName}“ . Dieses Ereignis muss auf deiner Website am Pixel ankommen, sonst fehlt Meta das Signal.`}
           </span>
           {currentEventSignal ? (
             <span
@@ -2274,17 +2274,17 @@ export function LeadLaunchCanary({
                 : `Möglichst viele „${selectedConversionEvent.labelDe}“`}
             </option>
             <option disabled={!qualityCapiReady || !isLeadEvent} value="quality">
-              Möglichst viele qualifizierte Leads (CAPI-Feedback aktiv)
+              Möglichst viele gute Anfragen (nutzt deine Bewertungen)
             </option>
           </select>
           <span className="mt-1 block text-xs font-medium text-slate-500">
             {!isLeadEvent
               ? "Qualifizierte Leads gibt es nur beim Ereignis „Lead“."
               : performanceGoal === "quality"
-              ? "Meta optimiert dieses neue Ad Set auf Personen, die nach dem Absenden als guter Lead bewertet werden."
+              ? "Meta zeigt diese neue Anzeigengruppe vor allem Personen, die nach dem Absenden als guter Lead bewertet werden."
               : qualityCapiReady
-                ? "Für neue Kampagnen mit genügend Bewertungsdaten kannst du später „qualifizierte Leads“ wählen. Bestehende Ad Sets werden nicht automatisch verändert."
-                : "Für den Start ohne Historie korrekt. Prüfe die Conversions API direkt oben, bevor du später auf qualifizierte Leads umstellst."}
+                ? "Für neue Kampagnen mit genügend Bewertungsdaten kannst du später „qualifizierte Leads“ wählen. Bestehende Anzeigengruppen bleiben unverändert."
+                : "Für den Start ohne Historie korrekt. Prüfe die Server-Tracking direkt oben, bevor du später auf qualifizierte Leads umstellst."}
           </span>
         </label>
         <fieldset className="rounded-xl border border-slate-200 bg-white px-4 py-3 lg:col-span-2">
@@ -2331,7 +2331,7 @@ export function LeadLaunchCanary({
               </span>
               {pickerSelectedAssetIds.length > 1 ? (
                 <span className="mt-1 block text-xs font-medium text-slate-500">
-                  Gemeinsame Dynamic Creative · Meta optimiert die Motivausspielung
+                  Eine Anzeige mit mehreren Motiven · Meta zeigt automatisch das passendste
                 </span>
               ) : selectedAsset?.width && selectedAsset?.height ? (
                 <span className="mt-1 block text-xs font-medium text-slate-500">
@@ -2482,15 +2482,15 @@ export function LeadLaunchCanary({
             Anzeigenvarianten
           </legend>
           <p className="mt-1 text-xs font-medium text-slate-500">
-            Optional getrennte Anzeigen statt Dynamic Creative. Standard bleibt
-            eine Anzeige. Nicht kombinierbar mit mehreren Motiven.
+            Optional: mehrere getrennte Anzeigen gegeneinander testen. Standard ist eine
+            Anzeige, bei der Meta die Texte selbst kombiniert. Nicht kombinierbar mit mehreren Motiven.
           </p>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-4">
             {(
               [
                 { value: "off" as const, label: "Aus" },
                 { value: "two_ads" as const, label: "2 Anzeigen" },
-                { value: "two_ad_sets" as const, label: "2 Ad Sets" },
+                { value: "two_ad_sets" as const, label: "2 Anzeigengruppen" },
                 {
                   value: "funnel_split" as const,
                   label: "Zwei Funnel vergleichen",
@@ -2527,24 +2527,24 @@ export function LeadLaunchCanary({
           {structuralMode === "two_ads" ? (
             <p className="mt-2 text-xs font-medium text-slate-500">
               Eine Kampagne, eine Anzeigengruppe, zwei getrennte Anzeigen mit
-              gleichem Bild und unterschiedlichem Text. Deaktiviert Textvarianten
-              (Dynamic Creative).
+              gleichem Bild und unterschiedlichem Text. Automatisch kombinierte
+              Textvarianten sind dabei aus.
             </p>
           ) : null}
           {structuralMode === "two_ad_sets" ? (
             <p className="mt-2 text-xs font-medium text-slate-500">
               Eine Kampagne, zwei Anzeigengruppen, je eine Anzeige.
               Startbudget wird zunächst aufgeteilt; danach schichtet Adbot nach
-              Erfolg um (Summe bleibt gleich). Deaktiviert Textvarianten
-              (Dynamic Creative).
+              Erfolg um (Summe bleibt gleich). Automatisch kombinierte
+              Textvarianten sind dabei aus.
             </p>
           ) : null}
           {structuralMode === "funnel_split" ? (
             <p className="mt-2 text-xs font-medium text-slate-500">
               Vergleich zweier Funnel: eine Kampagne, zwei Anzeigengruppen, je eine
-              Anzeige mit eigener Funnel-URL. Das Startbudget wird zunächst hälftig
-              aufgeteilt; danach schichtet Adbot nach Erfolg um. Deaktiviert Textvarianten
-              (Dynamic Creative).
+              Anzeige mit eigener Zielseite. Das Startbudget wird zunächst hälftig
+              aufgeteilt; danach schichtet Adbot nach Erfolg um. Automatisch kombinierte
+              Textvarianten sind dabei aus.
             </p>
           ) : null}
           {structuralMode === "funnel_split" ? (
@@ -2574,10 +2574,10 @@ export function LeadLaunchCanary({
                 type="checkbox"
               />
               <span>
-                Offizielles Meta-Experiment nach dem Launch versuchen
+                Nach dem Start einen offiziellen A/B-Test bei Meta anlegen
                 <span className="mt-1 block text-xs font-medium text-slate-500">
-                  Best effort: legt ein SPLIT_TEST um die beiden Ad Sets. Der
-                  Launch bleibt bestehen, wenn Meta das Experiment ablehnt.
+                  Meta vergleicht dann beide Anzeigengruppen sauber. Lehnt Meta den
+                  Test ab, läuft deine Kampagne trotzdem normal.
                 </span>
               </span>
             </label>
@@ -2903,7 +2903,7 @@ export function LeadLaunchCanary({
                 ) : null}
                 {previewPlan.useMetaExperiment ? (
                   <p className="text-xs font-semibold text-slate-600">
-                    Nach dem Start: Meta-Experiment (SPLIT_TEST) versuchen
+                    Nach dem Start: A/B-Test bei Meta anlegen
                   </p>
                 ) : null}
               </div>

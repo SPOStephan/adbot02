@@ -338,7 +338,7 @@ assert.match(launch, /"blocked", "active"/);
 assert.match(workspace, /kein kontoweites Spend-Limit/);
 assert.match(workspace, /exactMicrosCurrency/);
 assert.match(workspace, /Micros/);
-assert.match(workspace, /Creative-Text/);
+assert.match(workspace, /Anzeigentext/);
 assert.match(workspace, /Bildquelle/);
 assert.match(workspace, /Anzeigengruppe/);
 assert.doesNotMatch(workspace, /ACTIVE-Launch vorübergehend gesperrt/);

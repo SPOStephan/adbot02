@@ -177,7 +177,7 @@ assert.match(lead, /toMetaAdSetTargeting\(geo\)/);
 assert.match(lead, /funnelPurposeHints/);
 assert.match(lead, /as MetaAdSetTargeting/);
 assert.match(lead, /metaOptimizationGoal\(performanceGoal\)/);
-assert.match(lead, /Möglichst viele qualifizierte Leads/);
+assert.match(lead, /Möglichst viele gute Anfragen/);
 assert.equal(leadPerformance.metaOptimizationGoal("volume"), "OFFSITE_CONVERSIONS");
 assert.equal(leadPerformance.metaOptimizationGoal("quality"), "QUALITY_LEAD");
 assert.equal(

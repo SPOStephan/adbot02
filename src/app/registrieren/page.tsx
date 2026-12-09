@@ -18,19 +18,18 @@ export default function RegisterPage() {
               Dein Marketing-Cockpit
             </p>
             <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">
-              Starte mit einer sauberen, erweiterbaren Basis.
+              Mehr Kunden mit weniger Aufwand.
             </h1>
             <p className="mt-6 text-lg leading-8 text-slate-300">
-              Das erste Inkrement umfasst Anmeldung, geschützte Bereiche und ein
-              plattformübergreifendes Dashboard. Reale Werbekonten werden danach
-              kontrolliert verbunden.
+              Adbot plant, startet und optimiert deine Werbung auf Facebook und
+              Instagram. Du legst die Grenzen fest, Adbot erledigt den Rest.
             </p>
             <div className="mt-10 grid gap-4 sm:grid-cols-2">
               {[
-                "Eigene Supabase-Datenbank",
-                "Deployment über dein Vercel",
-                "Portabler Next.js-Code",
-                "Schrittweise API-Freigaben",
+                "In wenigen Minuten startklar",
+                "Feste Budgetgrenzen, die du bestimmst",
+                "Beiträge automatisch bewerben",
+                "Alle Kampagnen auf einen Blick",
               ].map((benefit) => (
                 <p className="flex items-center gap-2 text-sm text-slate-200" key={benefit}>
                   <CircleCheckBig className="size-4 shrink-0 text-emerald-400" />
@@ -40,7 +39,7 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          <p className="text-xs text-slate-500">Keine Bindung an proprietäres Hosting.</p>
+          <p className="text-xs text-slate-500">Du behältst jederzeit die Kontrolle.</p>
         </section>
 
         <section className="flex items-center bg-slate-50 px-6 py-12 text-slate-950 sm:px-10 lg:px-16">

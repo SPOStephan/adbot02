@@ -148,10 +148,10 @@ assert.doesNotMatch(
   "The shared dashboard query must remain compatible before provider-specific migrations run",
 );
 
-assert.match(contentSyncPanelSource, /Meta Content Sync/);
+assert.match(contentSyncPanelSource, /Beiträge von Meta/);
 assert.match(contentSyncPanelSource, /Letzter Abruf/);
 assert.match(contentSyncPanelSource, /Nächster Abruf/);
-assert.match(contentSyncPanelSource, /Sicherer Ausgangsbestand/);
+assert.match(contentSyncPanelSource, /Erster Abruf:/);
 assert.match(contentSyncPanelSource, /Wieder verbunden/);
 assert.match(contentSyncPanelSource, /Der gespeicherte Ausgangsbestand bleibt erhalten/);
 assert.match(loaderSource, /loadContentSyncSnapshot/);
@@ -286,7 +286,7 @@ assert.match(
 assert.doesNotMatch(marketingMigrationSource, /ads_management|POST\s+https?:\/\//);
 
 assert.match(contentSyncPanelSource, /needsContentAssetSetup/);
-assert.match(contentSyncPanelSource, /Facebook-Seite und ein verknüpftes/);
+assert.match(contentSyncPanelSource, /Facebook-Seite und ein damit\s+verknüpftes/);
 assert.doesNotMatch(contentSyncPanelSource, /genau ein Werbekonto/);
 assert.match(loaderSource, /marketing_meta_ad_account_id/);
 assert.match(beitraegeSource, /needsContentAssetSetup/);

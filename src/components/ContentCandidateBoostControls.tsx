@@ -73,34 +73,34 @@ function statusCopy(input: {
       return {
         tone: "amber" as const,
         title: "Boost fehlgeschlagen",
-        body: "Der Plan ist fehlgeschlagen. Den genauen Meta-/Fehlerstand siehst du unter Kampagnen.",
+        body: "Die Bewerbung hat nicht geklappt. Details siehst du unter Kampagnen.",
       };
     }
     if (plan === "SUCCEEDED" || plan === "RECONCILED") {
       return {
         tone: "success" as const,
-        title: "Plan lokal fertig",
-        body: "Ob Meta wirklich ausliefert, zeigt nur die Ampel unter Kampagnen (mit Remote-Binding).",
+        title: "An Meta übergeben",
+        body: "Ob Meta die Anzeige schon ausspielt, siehst du unter Kampagnen.",
       };
     }
     if (plan === "PENDING" || plan === "RETRYABLE") {
       return {
         tone: "neutral" as const,
         title: "In Warteschlange",
-        body: "Noch kein bestätigter Meta-Versand. Die Ampel unter Kampagnen zeigt den echten Stand.",
+        body: "Wartet darauf, an Meta übergeben zu werden. Den aktuellen Stand siehst du unter Kampagnen.",
       };
     }
     if (plan === "CLAIMED" || plan === "RUNNING" || plan === "EXECUTING" || plan === "RECONCILING") {
       return {
         tone: "neutral" as const,
-        title: "Executor arbeitet",
-        body: "Lokal in Bearbeitung — Meta-Versand erst bestätigt, wenn die Ampel „Meta-Versand läuft“ oder „Boost aktiv“ zeigt.",
+        title: "Wird an Meta übergeben",
+        body: "Adbot übergibt die Bewerbung gerade an Meta. Fertig ist sie, sobald unter Kampagnen „Boost aktiv“ steht.",
       };
     }
     return {
       tone: "neutral" as const,
       title: "Boost vorbereitet",
-      body: "Plan vorhanden. Meta-Stand nur über die Ampel unter Kampagnen verifizieren.",
+      body: "Die Bewerbung ist vorbereitet. Den aktuellen Stand siehst du unter Kampagnen.",
     };
   }
 
@@ -115,8 +115,8 @@ function statusCopy(input: {
   if (!input.policyActive) {
     return {
       tone: "amber" as const,
-      title: "Autonomie fehlt",
-      body: "Aktiviere zuerst die Autonomie für dieses Werbekonto, damit Boosts starten können.",
+      title: "Automatik ist aus",
+      body: "Schalte zuerst unter Autonomie die Automatik für dieses Werbekonto ein, damit Adbot Beiträge bewerben kann.",
     };
   }
 
@@ -127,8 +127,8 @@ function statusCopy(input: {
         title: "Automatischer Boost wartet",
         body:
           input.killSwitchMode === "PAUSE_MANAGED"
-            ? "Vollautomatik ist an, aber die Sicherheitsschranke steht auf Pause. Unter Autonomie wieder auf „Freigeben“ stellen und speichern."
-            : "Vollautomatik ist an. Adbot stellt Freigeben beim nächsten Beiträge-Laden automatisch wieder her, falls Traffic/Lead die Schranke eingefroren hat. Sonst unter Autonomie „Freigeben“ speichern.",
+            ? "Vollautomatik ist an, aber der Sicherheitsmodus steht auf Pause. Stell ihn unter Autonomie wieder auf „Freigeben“ und speichere."
+            : "Vollautomatik ist an. Falls Adbot Änderungen nur kurz für einen Kampagnenstart angehalten hat, geht es gleich automatisch weiter. Sonst unter Autonomie „Freigeben“ speichern.",
       };
     }
 
@@ -138,22 +138,22 @@ function statusCopy(input: {
         tone: "amber" as const,
         title: "Bewerbung konnte nicht starten",
         body: input.organicPlannerLastError
-          ? `Start gescheitert: ${input.organicPlannerLastError}`
-          : "Adbot konnte die Meta-Bewerbung nicht anlegen. Prüfe Autonomie, Freigabe und SQL-Migration 20260806150000.",
+          ? "Adbot konnte die Bewerbung bei Meta nicht anlegen und versucht es automatisch erneut."
+          : "Adbot konnte die Bewerbung bei Meta nicht anlegen. Prüf unter Autonomie, ob die Automatik an ist und „Freigeben“ gespeichert ist.",
       };
     }
     if (planner === "NO_ACTIVE_POLICY" || planner === "ACCOUNT_UNAVAILABLE" || planner === "LEASE_REQUIRED") {
       return {
         tone: "amber" as const,
         title: "Bewerbung blockiert",
-        body: "Autonomie, Schreibrechte, Lease oder Kontostatus verhindern den Start. Prüfe Autonomie und Meta-Verbindung.",
+        body: "Gerade kann Adbot nicht starten. Prüf unter Autonomie, ob die Automatik an ist, und ob Meta noch verbunden ist.",
       };
     }
     if (planner === "NO_ELIGIBLE_CANDIDATES") {
       return {
         tone: "amber" as const,
         title: "Kein Boost für diesen Beitrag",
-        body: "Quellenfilter oder Asset-Auswahl schließt diesen Beitrag aus.",
+        body: "Dieser Beitrag gehört nicht zu den Seiten oder Plattformen, die du für Beitrag-Push ausgewählt hast.",
       };
     }
     if (planner === "DISABLED") {
@@ -168,17 +168,17 @@ function statusCopy(input: {
         tone: "amber" as const,
         title: "Bewerbung nicht angelegt",
         body: input.organicPlannerLastError
-          ? `Planner ohne Kampagne für diesen Beitrag: ${input.organicPlannerLastError}`
-          : "Planner ist gelaufen, aber für diesen Beitrag wurde keine Meta-Kampagne erzeugt (Filter/Assets oder Skip).",
+          ? "Für diesen Beitrag hat Adbot keine Bewerbung angelegt. Adbot prüft es beim nächsten Durchlauf erneut."
+          : "Für diesen Beitrag hat Adbot keine Bewerbung angelegt, zum Beispiel weil er nicht zu deiner Auswahl passt.",
       };
     }
     if (planner === "PLANNER_RPC_FAILED") {
       return {
         tone: "amber" as const,
-        title: "Boost-Planner fehlgeschlagen",
+        title: "Bewerbung konnte nicht starten",
         body: input.organicPlannerLastError
-          ? `SQL/RPC-Fehler: ${input.organicPlannerLastError}. Migration 20260806150000 in Supabase prüfen.`
-          : "run_meta_organic_boost_planner ist fehlgeschlagen. SQL-Migration in Supabase prüfen.",
+          ? "Bei Adbot ist ein technischer Fehler aufgetreten. Wir kümmern uns darum, Adbot versucht es automatisch erneut."
+          : "Bei Adbot ist ein technischer Fehler aufgetreten. Wir kümmern uns darum, Adbot versucht es automatisch erneut.",
       };
     }
     if (planner === "NOT_RUN") {
@@ -186,15 +186,15 @@ function statusCopy(input: {
         tone: "amber" as const,
         title: "Kampagne wird angelegt",
         body: input.organicPlannerLastError
-          ? `Noch nicht gestartet: ${input.organicPlannerLastError}. Adbot holt Plan und Meta-Versand nach.`
-          : "Adbot legt den Beitrag-Push jetzt an (Plan + Meta-Kampagne), sobald Lease und Marketing-Stand bereit sind.",
+          ? "Noch nicht gestartet. Adbot holt das automatisch nach."
+          : "Adbot legt die Bewerbung gleich an, sobald die Daten von Meta bereit sind.",
       };
     }
     if (!planner) {
       return {
         tone: "amber" as const,
         title: "Kampagne wird angelegt",
-        body: "Beitrag ist erkannt. Adbot legt jetzt den Beitrag-Push-Plan an und schreibt die Meta-Kampagne. Erst danach erscheint der Beitrag in der Beitrag-Push-Übersicht — Meta-Freigabe folgt ggf. später.",
+        body: "Beitrag ist erkannt. Adbot legt jetzt den Beitrag-Push-Plan an und erstellt die Kampagne bei Meta. Danach erscheint der Beitrag in der Beitrag-Push-Übersicht. Meta prüft die Anzeige eventuell noch.",
       };
     }
 
@@ -202,8 +202,8 @@ function statusCopy(input: {
       tone: "amber" as const,
       title: "Bewerbung steht aus",
       body: input.organicPlannerLastError
-        ? `Noch keine Kampagne: ${input.organicPlannerLastError} (Status ${planner}).`
-        : `Einstellungen sind bereit. Letzter Planner-Status: ${planner}. Kampagne erscheint in der Übersicht, sobald der Plan steht.`,
+        ? "Noch keine Kampagne. Adbot versucht es automatisch erneut."
+        : "Einstellungen sind bereit. Die Kampagne erscheint in der Übersicht, sobald sie angelegt ist.",
     };
   }
 
@@ -332,7 +332,7 @@ export function ContentCandidateBoostControls({
       }
       if (result.outcome === "SKIPPED") {
         setNotice(
-          `Übersprungen: ${typeof result.reason === "string" ? result.reason : "nicht boostfähig"}`,
+          "Übersprungen: Dieser Beitrag kann nicht beworben werden.",
         );
       } else if (typeof result.planId === "string" && typeof result.payloadHash === "string") {
         setPreparedPlan({
@@ -396,7 +396,7 @@ export function ContentCandidateBoostControls({
       if (!response.ok || !result.ok) {
         throw new Error(result.message ?? "Freigabe fehlgeschlagen.");
       }
-      setNotice("Beitrag-Push freigegeben. Der Executor darf den Write ausführen.");
+      setNotice("Beitrag-Push freigegeben. Adbot startet die Bewerbung jetzt bei Meta.");
       setPreparedPlan(null);
       router.refresh();
     } catch (error) {
