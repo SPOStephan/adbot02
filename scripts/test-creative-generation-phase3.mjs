@@ -141,6 +141,7 @@ try {
     ["style-reference-constants.ts", "style-reference-constants.mjs"],
     ["locked-photo-compose.ts", "locked-photo-compose.mjs"],
     ["map-generation-input.ts", "map-generation-input.mjs"],
+    ["../billing/credit-contract.ts", "billing-credit-contract.mjs"],
     ["enqueue.ts", "enqueue.mjs"],
   ];
 
@@ -183,6 +184,7 @@ try {
       )
       .replaceAll("@/lib/meta/customer-control-input", "./customer-control-input-stub.mjs")
       .replaceAll("@/lib/supabase/admin", "./admin-stub.mjs")
+      .replaceAll("@/lib/billing/credit-contract", "./billing-credit-contract.mjs")
       .replaceAll("@/lib/billing/credits", "./billing-credits-stub.mjs")
       .replaceAll("@/lib/ad-learning/style-refs", "./ad-learning-style-refs-stub.mjs");
     await writeFile(

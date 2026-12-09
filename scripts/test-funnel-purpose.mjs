@@ -46,6 +46,6 @@ assert.match(resolver, /\{ slug: decodedSlug, title: "Funnel" \}/);
 
 const library = read("apps/adbot-funnel/client/src/pages/admin/FunnelLibrary.tsx");
 assert.match(library, /Diesen Funnel in Adbot bewerben/);
-assert.match(library, /portalCampaignLaunchUrl\(publicUrl\)/);
+assert.match(library, /portalCampaignLaunchUrl\(publicUrl, hasLeadCampaign \? "landing-page-views" : "leads"\)/);
 
 console.log("test-funnel-purpose: ok");

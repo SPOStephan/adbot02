@@ -209,7 +209,9 @@ assert.match(docs, /max\. 5|≤5/);
 assert.match(docs, /skippedPlan|keine.*Queue-Entnahme/);
 assert.match(docs, /40 Ads|40 IDs/);
 assert.match(docs, /kein.*Drosselgrund|Credits sind keine Bremse|Credits werden nicht geschont/);
-assert.match(panel, /12 parallel|Credits sind keine Bremse/);
+// Panel copy since cd14af6 (Sept 2026): real cadence instead of "12 parallel".
+assert.match(panel, /Jetzt einen Lauf/);
+assert.match(panel, /CHATGPT_AD_LIBRARY_RUN_NOW_ROUNDS/);
 assert.match(docs, /20260920120000/);
 assert.match(docs, /action: "unstick"/);
 assert.match(docs, /wartenden Queue/);

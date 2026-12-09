@@ -78,7 +78,7 @@ test("portal wiring for global domains", () => {
   assert.match(binding, /Optional hier/);
   assert.match(binding, /Angelegt in/);
   assert.match(lead, /readyCustomDomains/);
-  assert.match(lead, /Ziel-Domain/);
+  assert.match(lead, /Ausgewählter Funnel/);
   assert.match(lead, /campaignPathForBinding/);
   const domainTypes = readFileSync(
     join(root, "src/lib/custom-domains/types.ts"),

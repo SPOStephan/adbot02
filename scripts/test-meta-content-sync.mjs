@@ -218,6 +218,7 @@ try {
     .replace('from "./schedule";', 'from "./schedule.mjs";')
     .replace('from "./ad-account";', 'from "./ad-account.mjs";')
     .replace('from "./creative-format-optimizer";', 'from "./creative-format-optimizer.mjs";')
+    .replace('from "./lead-underperformer-pause";', 'from "./lead-underperformer-pause.mjs";')
     .replace('from "../supabase/admin";', 'from "./admin.mjs";');
 
   const scheduleSource = await readFile(scheduleSourcePath, "utf8");
@@ -489,6 +490,16 @@ export function createAdminClient() {
   await writeFile(
     join(temporaryDirectory, "creative-format-optimizer.mjs"),
     creativeOptimizerStub,
+    "utf8",
+  );
+  await writeFile(
+    join(temporaryDirectory, "lead-underperformer-pause.mjs"),
+    `export async function runMetaLeadUnderperformerPause(input) {
+  globalThis.__metaTest.leadUnderperformerPauseCalls ??= [];
+  globalThis.__metaTest.leadUnderperformerPauseCalls.push(input);
+  return { paused: 0 };
+}
+`,
     "utf8",
   );
   await writeFile(join(temporaryDirectory, "crypto.mjs"), cryptoStub, "utf8");

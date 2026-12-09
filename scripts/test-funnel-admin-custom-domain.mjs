@@ -92,15 +92,17 @@ const layout = await readFile(
   path.join(root, "apps/adbot-funnel/client/src/components/DashboardLayout.tsx"),
   "utf8",
 );
-assert.match(layout, /portalFunnelSsoUrl/);
-assert.match(layout, /isSharedFunnelHost/);
+// Since the funnel-admin member logins (Sept 2026) the layout always shows the
+// login form; the Adbot SSO entry lives in AdminLoginForm as a link.
+assert.match(layout, /<AdminLoginForm nextPath=\{nextPath\} ssoError=\{ssoError\} \/>/);
 
 const login = await readFile(
   path.join(root, "apps/adbot-funnel/client/src/components/AdminLoginForm.tsx"),
   "utf8",
 );
 assert.match(login, /Mit Adbot-Konto anmelden/);
-assert.match(login, /mode === "customer"/);
+assert.match(login, /portalFunnelSsoUrl\(nextPath\)/);
+assert.match(login, /showAdbotLoginLink\(\)/);
 
 const consume = await readFile(
   path.join(root, "apps/adbot-funnel/server/_core/adbotSsoRoute.ts"),
