@@ -147,19 +147,19 @@ async function OverviewBodyInner({
     {
       href: "/dashboard/kampagnen",
       label: "Kampagnen",
-      description: "Live-Leistung, Sync-Status und Empfehlungen",
+      description: "Wie deine Kampagnen laufen und was Adbot empfiehlt",
       icon: Megaphone,
     },
     {
       href: "/dashboard/beitraege",
       label: "Beiträge",
-      description: "Abruf, Assets und Beitrag-Push-Kandidaten",
+      description: "Deine Beiträge und welche Adbot bewerben kann",
       icon: Camera,
     },
     {
       href: "/dashboard/tracking",
       label: "Tracking",
-      description: "Meta Pixel global für Funnel, Freebie und Kampagnen",
+      description: "Dein Meta Pixel für Funnel, Freebie und Kampagnen",
       icon: Crosshair,
     },
     {
@@ -171,13 +171,13 @@ async function OverviewBodyInner({
     {
       href: "/dashboard/autonomie",
       label: "Autonomie",
-      description: "Policy, Kill-Switch und Boost-Einstellungen",
+      description: "Was Adbot selbstständig darf, Budgetgrenzen und Beitrag-Push",
       icon: ShieldCheck,
     },
     {
       href: "/dashboard/assistent",
       label: "Assistent",
-      description: "Regelbasierte Hinweise zu Kampagnen",
+      description: "Tipps zu deinen Kampagnen",
       icon: Sparkles,
     },
   ] as const;
@@ -212,7 +212,7 @@ async function OverviewBodyInner({
         </div>
         <span className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 shadow-sm">
           <CalendarDays className="size-4" />
-          Letzte 30 Insight-Tage
+          Letzte 30 Tage
         </span>
       </div>
 
@@ -248,8 +248,8 @@ async function OverviewBodyInner({
           <div>
             <p className="font-bold">Verbindungsdaten konnten nicht geladen werden.</p>
             <p className="mt-1 text-sm leading-6 opacity-80">
-              Die bestehende Meta-Verbindung bleibt unverändert. Bitte keinen Reconnect starten;
-              der Lesezugriff muss zuerst geprüft werden.
+              Deine Meta-Verbindung bleibt bestehen. Bitte Meta jetzt nicht neu verbinden,
+              sondern die Seite in ein paar Minuten neu laden.
             </p>
           </div>
         </section>
@@ -259,7 +259,7 @@ async function OverviewBodyInner({
         <div>
           <h2 className="text-xl font-extrabold">Werbeplattformen</h2>
           <p className="mt-1 text-sm text-slate-500">
-            Meta ist aktiv. Weitere Kanäle erscheinen hier als Platzhalter, sobald sie angebunden werden.
+            Meta ist aktiv. Weitere Kanäle erscheinen hier, sobald sie verfügbar sind.
           </p>
         </div>
         <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -304,7 +304,7 @@ async function OverviewBodyInner({
             <div>
               <p className="font-bold">Tägliche Werbeausgaben</p>
               <p className="mt-1 text-sm text-slate-500">
-                Letzte 30 vollständige Meta-Insight-Tage
+                Letzte 30 vollständige Tage bei Meta
               </p>
             </div>
             <span className="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
@@ -343,11 +343,11 @@ async function OverviewBodyInner({
           {metaConnected ? (
             <p className="mt-4 text-xs leading-5 text-slate-500">
               {pendingBoostCandidateCount > 0
-                ? `${pendingBoostCandidateCount} offene Beitragskandidaten · `
+                ? `${pendingBoostCandidateCount} Beiträge warten aufs Bewerben · `
                 : null}
               {contentSyncSnapshot?.storedCandidateCount
                 ? `${contentSyncSnapshot.storedCandidateCount} Beiträge gespeichert`
-                : "Beitragsabruf unter Beiträge"}
+                : "Deine Beiträge findest du unter Beiträge"}
             </p>
           ) : null}
         </article>

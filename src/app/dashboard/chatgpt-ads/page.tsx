@@ -51,8 +51,8 @@ export default async function ChatGPTAdsPage() {
   return (
     <>
       <DashboardPageHeader
-        description="Werbekonten verbinden und echte Delivery- sowie Conversion-Daten für die kanalübergreifende Auswertung laden."
-        eyebrow="OpenAI Advertiser API"
+        description="Verbinde dein ChatGPT-Werbekonto und sieh, wie deine Anzeigen dort laufen, zusammen mit deinen anderen Kanälen."
+        eyebrow="ChatGPT"
         title="ChatGPT Ads"
       />
 
@@ -65,11 +65,10 @@ export default async function ChatGPTAdsPage() {
           <section className="mt-8 rounded-2xl border border-blue-200 bg-blue-50 p-5 text-blue-950">
             <p className="font-black">ChatGPT Ads direkt mit Adbot verbinden</p>
             <p className="mt-1 max-w-4xl text-sm leading-6">
-              Adbot liest Konten, Kampagnen, Anzeigengruppen, Anzeigen und Insights
-              direkt aus der OpenAI Advertiser API. OpenAI nutzt derzeit
-              accountgebundene Ads-API-Keys statt eines OAuth-Dialogs; Adbot führt
-              deshalb durch die zwei nötigen Schritte und bestätigt das erkannte
-              Werbekonto sofort.
+              Adbot holt deine Kampagnen, Anzeigen und Zahlen direkt von ChatGPT.
+              Statt eines Anmeldefensters nutzt OpenAI dafür einen Zugangsschlüssel
+              (API-Key). Adbot führt dich in zwei Schritten durch und erkennt dein
+              Werbekonto automatisch.
             </p>
           </section>
 

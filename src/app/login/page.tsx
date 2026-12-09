@@ -26,22 +26,22 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
               Kampagnenleistung auf einen Blick.
             </h1>
             <p className="mt-6 text-lg leading-8 text-slate-300">
-              Verbinde später Meta, Google, TikTok und weitere Kanäle – mit einem
-              gemeinsamen Dashboard und klaren Budgetgrenzen.
+              Alle deine Werbekanäle in einer Übersicht, mit klaren
+              Budgetgrenzen, die du selbst festlegst.
             </p>
             <div className="mt-10 space-y-4 text-sm text-slate-200">
               <p className="flex items-center gap-3">
                 <CheckCircle2 className="size-5 text-emerald-400" />
-                Getrennte Kunden- und Plattformkonten
+                Deine Daten bleiben getrennt und geschützt
               </p>
               <p className="flex items-center gap-3">
                 <ShieldCheck className="size-5 text-emerald-400" />
-                Supabase-Sitzungen mit serverseitigem Routenschutz
+                Sichere Anmeldung
               </p>
             </div>
           </div>
 
-          <p className="text-xs text-slate-500">Deine Infrastruktur. Dein Code. Deine Daten.</p>
+          <p className="text-xs text-slate-500">Deine Werbung. Deine Regeln.</p>
         </section>
 
         <section className="flex items-center bg-slate-50 px-6 py-12 text-slate-950 sm:px-10 lg:px-16">

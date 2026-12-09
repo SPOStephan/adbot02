@@ -20,7 +20,7 @@ function inputError(code: string, message: string): never {
 
 export function asJsonObject(value: unknown): JsonObject {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
-    inputError("invalid_body", "Die Anfrage muss ein JSON-Objekt sein.");
+    inputError("invalid_body", "Die Anfrage war unvollständig. Bitte lade die Seite neu und versuch es noch einmal.");
   }
 
   return value as JsonObject;
@@ -436,9 +436,9 @@ export function parseBudgetCanaryApprovalCommand(
     "Der Budget-Canary-Befehl",
   );
 
-  const payloadHash = requiredText(body.payloadHash, "Der Plan-Fingerprint", 64, 64);
+  const payloadHash = requiredText(body.payloadHash, "Die Prüfnummer des Plans", 64, 64);
   if (!SHA256_PATTERN.test(payloadHash)) {
-    inputError("invalid_hash", "Der Plan-Fingerprint ist ungültig.");
+    inputError("invalid_hash", "Der Plan hat sich inzwischen geändert. Bitte lade die Seite neu.");
   }
 
   if (body.confirmation !== "BUDGET ÄNDERN") {
@@ -843,13 +843,13 @@ function parseBlueprintPayload(value: unknown): Record<string, unknown> {
   ) {
     inputError(
       "invalid_blueprint_payload",
-      "Das Blueprint benötigt genau die Objektbereiche campaign, ad_set, creative und ad.",
+      "Die Kampagnenvorlage braucht genau die Bereiche campaign, ad_set, creative und ad.",
     );
   }
 
   assertSafeJson(payload, "Das Blueprint");
   if (Buffer.byteLength(JSON.stringify(payload), "utf8") > 256 * 1024) {
-    inputError("blueprint_too_large", "Das Blueprint überschreitet 256 KiB.");
+    inputError("blueprint_too_large", "Die Kampagnenvorlage ist zu groß.");
   }
   return JSON.parse(JSON.stringify(payload)) as Record<string, unknown>;
 }
@@ -911,14 +911,14 @@ export function parseBlueprintCommand(value: unknown): BlueprintCommand {
   ) {
     inputError(
       "blueprint_objective_mismatch",
-      "Das Kampagnenziel im Blueprint stimmt nicht mit der Blueprint-ID überein.",
+      "Das Kampagnenziel passt nicht zur gewählten Vorlage.",
     );
   }
 
   return {
     action,
     objective,
-    name: requiredText(body.name, "Der Blueprint-Name", 1, 255),
+    name: requiredText(body.name, "Der Name der Vorlage", 1, 255),
     payloadTemplate,
     requiredInputs: parseRequiredInputs(body.requiredInputs),
   };
@@ -943,7 +943,7 @@ export function parseAssetImportCommand(value: unknown): AssetImportCommand {
     64,
   );
   if (!META_OBJECT_ID_PATTERN.test(sourceCreativeId)) {
-    inputError("invalid_meta_creative_id", "Die Meta-Creative-ID ist ungültig.");
+    inputError("invalid_meta_creative_id", "Diese Anzeige konnte nicht gefunden werden.");
   }
   return {
     brandProfileId: requiredUuid(body.brandProfileId, "Die Brand-Profil-ID"),
@@ -1253,7 +1253,7 @@ function parseDynamicCreativeImages(body: Record<string, unknown>): {
     return {};
   }
 
-  const optedIn = hasFlag ? requiredBoolean(rawFlag, "Dynamic Creative Bilder") : hasExtras;
+  const optedIn = hasFlag ? requiredBoolean(rawFlag, "Mehrere Motive") : hasExtras;
   if (!optedIn) {
     if (hasExtras) {
       inputError(
@@ -1279,7 +1279,7 @@ function parseDynamicCreativeImages(body: Record<string, unknown>): {
     if (!Array.isArray(rawExtras) || rawExtras.length > 9) {
       inputError(
         "invalid_dynamic_creative_assets",
-        "Dynamic Creative erlaubt höchstens 9 zusätzliche Motive (10 Bilder gesamt).",
+        "Du kannst höchstens 10 Bilder pro Anzeige verwenden.",
       );
     }
     extras = rawExtras.map((entry, index) =>
@@ -1380,7 +1380,7 @@ export function parseLaunchCommand(value: unknown): LaunchCommand {
   ) {
     inputError(
       "dynamic_creative_images_structural_conflict",
-      "Mehrere Motive in einer Dynamic Creative sind nicht mit dem Struktur-Test kombinierbar.",
+      "Mehrere Motive lassen sich nicht mit dem Anzeigen-Vergleich kombinieren. Bitte wähle eins von beiden.",
     );
   }
 
@@ -1418,7 +1418,7 @@ export function parseLaunchCommand(value: unknown): LaunchCommand {
   ) {
     inputError(
       "funnel_split_requires_two_adsets",
-      "Funnel-Splittest und Meta-Experiment brauchen 2 Ad Sets.",
+      "Zielseiten-Vergleich und A/B-Test brauchen 2 Anzeigengruppen.",
     );
   }
   if (variantAllowedDomainId && !variantDestinationUrl) {
@@ -1468,7 +1468,7 @@ export function parseLaunchCommand(value: unknown): LaunchCommand {
       ...(campaignDraftId ? { campaign_draft_id: campaignDraftId } : {}),
       campaign_name: optionalLaunchName(body.campaignName, "Der Kampagnenname"),
       ad_set_name: optionalLaunchName(body.adSetName, "Der Ad-Set-Name"),
-      creative_name: optionalLaunchName(body.creativeName, "Der Creative-Name"),
+      creative_name: optionalLaunchName(body.creativeName, "Der Name des Werbemittels"),
       ad_name: optionalLaunchName(body.adName, "Der Anzeigenname"),
       ...(promotedObject ? { promoted_object: promotedObject } : {}),
       ...structuralLaunchInputs,
@@ -1500,13 +1500,13 @@ export function parseLaunchCommand(value: unknown): LaunchCommand {
       if (budgetOwnerType !== "AD_SET") {
         inputError(
           "structural_two_adsets_requires_ad_set_budget",
-          "2 Ad Sets erfordern Budgetträger Anzeigengruppe (AD_SET).",
+          "Bei 2 Anzeigengruppen muss das Budget pro Anzeigengruppe gelten.",
         );
       }
       if (BigInt(dailyBudgetMinor) < BigInt(200)) {
         inputError(
           "structural_two_adsets_budget_too_small",
-          "Für 2 Ad Sets muss das Tagesbudget mindestens 2,00 EUR betragen (hälftige Verteilung, je mind. 1,00 EUR).",
+          "Für 2 Anzeigengruppen muss das Tagesbudget mindestens 2,00 € betragen (je Gruppe mindestens 1,00 €).",
         );
       }
     }
@@ -1521,7 +1521,7 @@ export function parseLaunchCommand(value: unknown): LaunchCommand {
   if (budgetOwnerType !== "CAMPAIGN") {
     inputError(
       "invalid_budget_owner",
-      "Ein Laufzeitbudget muss für diesen Canary auf Kampagnenebene liegen.",
+      "Ein Gesamtbudget gilt immer für die ganze Kampagne.",
     );
   }
   if (
@@ -1530,7 +1530,7 @@ export function parseLaunchCommand(value: unknown): LaunchCommand {
   ) {
     inputError(
       "structural_two_adsets_daily_only",
-      "2 Ad Sets sind nur mit Tagesbudget und AD_SET-Budgetträger erlaubt.",
+      "2 Anzeigengruppen gehen nur mit Tagesbudget pro Anzeigengruppe.",
     );
   }
   const startTime = requiredUtcTimestamp(body.startTime, "Der Laufzeitbeginn");
@@ -1608,9 +1608,9 @@ export function parseLaunchApprovalCommand(value: unknown): LaunchApprovalComman
     "Der Aktiv-Launch-Freigabebefehl",
   );
 
-  const payloadHash = requiredText(body.payloadHash, "Der Plan-Fingerprint", 64, 64);
+  const payloadHash = requiredText(body.payloadHash, "Die Prüfnummer des Plans", 64, 64);
   if (!SHA256_PATTERN.test(payloadHash)) {
-    inputError("invalid_hash", "Der Plan-Fingerprint ist ungültig.");
+    inputError("invalid_hash", "Der Plan hat sich inzwischen geändert. Bitte lade die Seite neu.");
   }
   if (body.confirmation !== "AKTIV-LAUNCH FREIGEBEN") {
     inputError(
@@ -1631,7 +1631,7 @@ export function parseLaunchApprovalCommand(value: unknown): LaunchApprovalComman
     targetStatus: requiredEnum(body.targetStatus, "Der Launch-Zielstatus", ["ACTIVE"] as const),
     campaignName: requiredText(body.campaignName, "Der Kampagnenname", 1, 240),
     adSetName: requiredText(body.adSetName, "Der Ad-Set-Name", 1, 240),
-    creativeName: requiredText(body.creativeName, "Der Creative-Name", 1, 240),
+    creativeName: requiredText(body.creativeName, "Der Name des Werbemittels", 1, 240),
     adName: requiredText(body.adName, "Der Anzeigenname", 1, 240),
     reason: requiredText(body.reason, "Die Begründung", 12, 500),
   };
@@ -1656,7 +1656,7 @@ export function parseLaunchApprovalCommand(value: unknown): LaunchApprovalComman
   if (budgetOwnerType !== "CAMPAIGN") {
     inputError(
       "invalid_budget_owner",
-      "Ein Laufzeitbudget muss für diesen Canary auf Kampagnenebene liegen.",
+      "Ein Gesamtbudget gilt immer für die ganze Kampagne.",
     );
   }
   const startTime = requiredUtcTimestamp(body.startTime, "Der Laufzeitbeginn");
@@ -2060,9 +2060,9 @@ export function parseOrganicBoostApprovalCommand(
     );
   }
 
-  const payloadHash = requiredText(body.payloadHash, "Der Plan-Fingerprint", 64, 64);
+  const payloadHash = requiredText(body.payloadHash, "Die Prüfnummer des Plans", 64, 64);
   if (!SHA256_PATTERN.test(payloadHash)) {
-    inputError("invalid_hash", "Der Plan-Fingerprint ist ungültig.");
+    inputError("invalid_hash", "Der Plan hat sich inzwischen geändert. Bitte lade die Seite neu.");
   }
 
   const budgetMode = requiredEnum(

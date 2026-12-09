@@ -245,7 +245,7 @@ try {
         useDynamicCreativeImages: true,
         extraBrandAssetIds: [other],
       }),
-    /nicht mit dem Struktur-Test/,
+    /nicht mit dem Anzeigen-Vergleich kombinieren/,
   );
 
   assert.throws(

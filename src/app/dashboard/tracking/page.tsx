@@ -62,19 +62,19 @@ async function TrackingBody() {
           <li>
             <span className="font-semibold text-slate-800">Funnel</span> und{" "}
             <span className="font-semibold text-slate-800">Freebie</span> übernehmen
-            die bestätigte Pixel-ID automatisch (wenn dort noch keine andere
-            manuell steht) und melden Absenden bzw. Anmeldung als Lead an Meta
-            über dieselbe Meta-Verbindung.
+            dein bestätigtes Pixel automatisch (falls dort noch kein anderes
+            eingetragen ist). Jede neue Anfrage oder Anmeldung meldet Adbot dann
+            als neuen Kontakt an Meta.
           </li>
           <li>
             <span className="font-semibold text-slate-800">Lead-Kampagnen</span>{" "}
-            optimieren auf dieses Pixel und Event (Traffic-Launch). CAPI nutzt
-            das Connection-Token — kein Events-Manager-Token.
+            nutzen dieses Pixel, damit Meta lernt, wer sich wirklich einträgt. Du
+            musst dafür in Meta nichts extra einrichten.
           </li>
           <li>
             Später auch{" "}
-            <span className="font-semibold text-slate-800">Traffic / PageViews</span>{" "}
-            — dieselbe globale Verbindung.
+            <span className="font-semibold text-slate-800">Website-Besuche</span>{" "}
+            über dasselbe Pixel.
           </li>
         </ul>
         <div className="mt-5 flex flex-wrap gap-3">

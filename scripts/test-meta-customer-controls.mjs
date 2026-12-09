@@ -1020,11 +1020,11 @@ const pixelBindingSource = await readFile(
   path.join(root, "src/components/MetaPixelBinding.tsx"),
   "utf8",
 );
-assert.match(pixelBindingSource, /Funnel und Freebie übernehmen die ID/);
-assert.match(pixelBindingSource, /Funnel absendet oder/);
+assert.match(pixelBindingSource, /Funnel und Freebie übernehmen das Pixel automatisch/);
+assert.match(pixelBindingSource, /in deinen Funnel oder dein Freebie ein/);
 assert.match(pixelBindingSource, /Meta Pixel für Kampagnen verbinden/);
-assert.match(pixelBindingSource, /CAPI prüfen und Pixel bestätigen/);
-assert.match(pixelBindingSource, /Events-Manager-Token/);
+assert.match(pixelBindingSource, /Tracking prüfen und Pixel bestätigen/);
+assert.match(pixelBindingSource, /Du musst dafür nichts weiter einrichten/);
 assert.match(pixelBindingSource, /action: "list"/);
 assert.match(blueprintRouteSource, /parseBlueprintCommand/);
 assert.match(blueprintRouteSource, /applyCustomerBlueprintCommand/);
@@ -1560,8 +1560,8 @@ assert.deepEqual(
 );
 assert.equal(capiModule.classifyCapiGraphFailure({ httpStatus: 403, code: 200 }), "denied");
 assert.equal(capiModule.classifyCapiGraphFailure({ httpStatus: 500 }), "error");
-assert.match(capiModule.connectionCapiCustomerMessage("ok"), /ohne Events-Manager-Token/);
-assert.match(capiModule.connectionCapiCustomerMessage("denied"), /Login-for-Business/);
+assert.match(capiModule.connectionCapiCustomerMessage("ok"), /meldet Adbot automatisch an Meta/);
+assert.match(capiModule.connectionCapiCustomerMessage("denied"), /verbinde es neu. Wähle dabei im Meta-Fenster auch dein Pixel aus/);
 const probeEvent = capiModule.buildCapiProbeEvent({
   pixelId: "123456789012345",
   eventId: "probe-1",

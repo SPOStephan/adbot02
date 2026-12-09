@@ -11,7 +11,7 @@ export type LiveSetupStep = {
 export const LIVE_SETUP_GUIDE = {
   title: "Funnel mit Meta bewerben",
   intro:
-    "Diese Schritte reichen, damit Adbot eine Meta-Kampagne startet, Funnel-Abschlüsse zuverlässig als Leads meldet und spätere Qualitätsbewertungen an Meta zurückgibt.",
+    "Mit diesen Schritten startet Adbot deine Meta-Kampagne, meldet jede neue Anfrage aus deinem Funnel an Meta und gibt deine Bewertungen (gut oder schlecht) an Meta weiter, damit die Werbung immer besser wird.",
 } as const;
 
 export const LIVE_SETUP_STEPS: LiveSetupStep[] = [
@@ -19,42 +19,42 @@ export const LIVE_SETUP_STEPS: LiveSetupStep[] = [
     id: "pixel",
     title: "Meta Pixel in Adbot verbinden",
     summary:
-      "Beim Kampagnenstart die Pixel aus dem verbundenen Werbekonto laden, Conversions API prüfen und bestätigen. Funnel und Freebie übernehmen sie automatisch, wenn dort noch keine andere steht.",
+      "Beim Kampagnenstart dein Pixel auswählen und bestätigen. Funnel und Freebie übernehmen es automatisch, falls dort noch kein anderes eingetragen ist.",
     href: "/dashboard/traffic-launch",
     actionLabel: "Kampagne einrichten",
     details: [
-      "Meta muss bereits verbunden sein. Adbot listet Pixel am verbundenen Werbekonto — nicht aus dem Events Manager kopieren.",
-      "Pixel wählen und „CAPI prüfen und Pixel bestätigen“ klicken. Adbot sendet eine Probe mit dem Connection-Token.",
-      "Nur wenn die Probe ankommt, ist die serverseitige Lead-Meldung freigegeben. Conversion-Event bleibt im Regelfall LEAD.",
-      "Wenn Liste oder Probe scheitert: Pixel/Dataset in der Login-for-Business-Konfiguration zuweisen, dann Meta neu verbinden. Ein Events-Manager-Token ist nicht der Kundenweg.",
+      "Meta muss bereits verbunden sein. Adbot zeigt dir die Pixel aus deinem Werbekonto an, du musst nichts aus Meta kopieren.",
+      "Pixel wählen und auf „Tracking prüfen und Pixel bestätigen“ klicken. Adbot schickt dann ein Testsignal an Meta.",
+      "Kommt das Testsignal an, ist alles bereit. Neue Anfragen meldet Adbot ab dann automatisch an Meta.",
+      "Siehst du kein Pixel oder klappt der Test nicht: Meta trennen, neu verbinden und im Meta-Fenster dein Pixel mit auswählen. Einen Zugangsschlüssel aus Meta brauchst du nicht, das ist nicht der Kundenweg.",
     ],
   },
   {
     id: "funnel-tracking",
     title: "Meta-Tracking im Funnel einschalten",
     summary:
-      "Adbot prüft beim Kampagnenstart, ob Pixel und Lead-Event im gewählten Funnel aktiv sind, und synchronisiert sie bei Bedarf.",
+      "Adbot prüft beim Kampagnenstart, ob das Tracking in deinem Funnel aktiv ist, und schaltet es bei Bedarf automatisch ein.",
     href: "/api/funnel/sso",
     external: true,
     actionLabel: "Funnel öffnen",
     details: [
       "Funnel öffnen → gewünschter Funnel → Einstellungen → Meta Conversion Tracking.",
-      "„Meta-Tracking aktiv“ einschalten. Die Pixel-ID kommt meist schon aus dem Portal.",
-      "Eventname auf Lead lassen. Conversion-Zeitpunkt: Beim Absenden.",
-      "Lead und Gut/Schlecht gehen serverseitig über die geprüfte Meta-Verbindung. Ein Events-Manager-Token ist nicht der Kundenweg.",
+      "„Meta-Tracking aktiv“ einschalten. Dein Pixel ist meist schon eingetragen.",
+      "Eventname auf „Lead“ lassen. Zeitpunkt: „Beim Absenden“.",
+      "Neue Anfragen und deine Bewertungen schickt Adbot automatisch an Meta. Einen Zugangsschlüssel aus Meta brauchst du nicht, das ist nicht der Kundenweg.",
     ],
   },
   {
     id: "domain",
     title: "Bestehende Domain anbinden und bestätigen",
     summary:
-      "Die Lead-Kampagne braucht eine HTTPS-Zielseite auf einer Domain, die du schon besitzt und in Adbot anbindest.",
+      "Deine Anzeige braucht eine Zielseite auf einer eigenen Domain, die du schon besitzt und mit Adbot verbindest.",
     href: "/dashboard/domains",
     actionLabel: "Zu Domains",
     details: [
-      "Unter Domains oder im Funnel eine bestehende Subdomain anbinden — kein Domainkauf. Adbot setzt SSL und Hosting; du trägst nur den CNAME beim Domain-Anbieter ein.",
-      "Account-Domain: alle Funnel unter /f/slug, Root ist die Liste. Funnel-Domain: Root ist genau ein Funnel.",
-      "DNS prüfen, bis der Status READY ist. Dieselbe Domain nicht gleichzeitig an Funnel und Freebie binden.",
+      "Unter Domains oder im Funnel eine bestehende Subdomain verbinden (zum Beispiel funnel.deine-firma.de). Du trägst nur einen Eintrag bei deinem Domain-Anbieter ein, den Rest erledigt Adbot.",
+      "Domain für alle Funnel: Jeder Funnel bekommt eine eigene Unterseite. Domain für einen Funnel: Die Domain zeigt direkt diesen einen Funnel.",
+      "Auf „DNS prüfen“ klicken, bis die Domain als bereit angezeigt wird. Eine Domain nicht gleichzeitig für Funnel und Freebie nutzen.",
     ],
   },
   {
@@ -65,22 +65,22 @@ export const LIVE_SETUP_STEPS: LiveSetupStep[] = [
     href: "/dashboard/traffic-launch",
     actionLabel: "Kampagne einrichten",
     details: [
-      "Meta muss verbunden sein, Policy und Freigeben aktiv, Pixel bestätigt und eine READY-Domain gewählt.",
-      "Adbot nutzt Lead-Generierung und optimiert zunächst auf Funnel-Abschlüsse; mit genügend Qualitätsdaten kann eine neue Kampagne auf qualifizierte Leads optimieren.",
+      "Meta muss verbunden sein, unter Autonomie müssen Automatik und „Freigeben“ aktiv sein, dein Pixel bestätigt und eine fertig eingerichtete Domain gewählt.",
+      "Adbot sorgt zuerst für möglichst viele Anfragen über deinen Funnel. Sobald genug Bewertungen vorliegen, kann eine neue Kampagne gezielt auf gute Anfragen ausgerichtet werden.",
       "Vor dem Start zeigt Adbot Werbemittel, Texte, Funnel, Pixel und Tagesbudget in einer Vorschau.",
     ],
   },
   {
     id: "test-lead",
-    title: "Eingehende Conversions kontrollieren",
+    title: "Prüfen, ob Anfragen ankommen",
     summary:
-      "Nach dem Kampagnenstart im Meta Events Manager kontrollieren, dass Funnel-Abschlüsse als Lead ankommen.",
+      "Nach dem Kampagnenstart in Meta kontrollieren, ob neue Anfragen aus deinem Funnel ankommen.",
     href: "/dashboard/tracking",
     actionLabel: "Zu Tracking",
     details: [
-      "Im Events Manager sollte Lead erscheinen — Browser-Pixel plus Serversignal über die Meta-Verbindung zur selben Event-ID.",
+      "Im Meta Events Manager sollte „Lead“ erscheinen. Meta zählt jede Anfrage nur einmal, auch wenn sie doppelt gemeldet wird.",
       "Adbot speichert den Funnel-Abschluss parallel in der Eingangsübersicht.",
-      "Bei einer Fehlermeldung Pixel und Conversions API direkt im Kampagnenstart erneut prüfen.",
+      "Bei einer Fehlermeldung das Tracking direkt im Kampagnenstart erneut prüfen.",
     ],
   },
   {
@@ -92,9 +92,9 @@ export const LIVE_SETUP_STEPS: LiveSetupStep[] = [
     external: true,
     actionLabel: "Bewerbungen öffnen",
     details: [
-      "Im Funnel unter Eingänge eine Einsendung öffnen und Gut oder Schlecht wählen. Gut sendet an Meta QualifiedLead mit Wert, Schlecht DisqualifiedLead mit niedrigem Wert.",
+      "Im Funnel unter Eingänge eine Einsendung öffnen und Gut oder Schlecht wählen. Adbot sagt Meta damit, welche Anfragen wertvoll waren.",
       "Im Funnel-Editor kannst du pro Antwortoption einen Euro-Wert setzen (zum Beispiel mehr Berufserfahrung = höherer Wert). Die Summe geht schon beim Absenden mit dem Lead an Meta.",
-      "Meta kann dadurch auf qualifizierte Leads lernen. Laufende Kampagnen werden nicht still verändert; das Performance-Ziel wird bei einer neuen Kampagne ausdrücklich gewählt.",
+      "So lernt Meta, welche Menschen gute Anfragen schicken. Laufende Kampagnen ändert Adbot dabei nicht heimlich. Das neue Ziel wählst du bei einer neuen Kampagne selbst.",
     ],
   },
 ];

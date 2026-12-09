@@ -109,7 +109,7 @@ const adPreview = read("src/components/MetaAdPreviewGallery.tsx");
 assert.match(adPreview, /Meta-Anzeigenvorschau/);
 assert.match(adPreview, /Gesponsert/);
 assert.match(adPreview, /genau ein Motiv, einen Primary Text und eine Headline/);
-assert.match(adPreview, /repräsentative mögliche Kombinationen/);
+assert.match(adPreview, /Beispiele für mögliche Kombinationen/);
 assert.match(adPreview, /\/api\/media-library\/preview\?assetId=/);
 assert.match(adPreview, /von \$\{total\} möglichen Kombinationen/);
 
@@ -147,7 +147,7 @@ assert.match(navigation, /label: "Kampagne starten"/);
 
 const guide = read("src/lib/help/lead-funnel-setup.ts");
 assert.match(guide, /title: "Funnel mit Meta bewerben"/);
-assert.match(guide, /QualifiedLead/);
+assert.match(guide, /welche Anfragen wertvoll waren/);
 assert.doesNotMatch(guide, /Erster Live-Test|Lead-Canary|Traffic-Canary|Testbewerbung/);
 
 console.log("funnel-campaign-launch: ok");

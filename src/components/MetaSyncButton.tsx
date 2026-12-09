@@ -77,7 +77,7 @@ function initialRetryAt(lastSyncStartedAt: string | null): string | null {
 
 function organicBoostNotice(boost: OrganicBoostResponse | null | undefined): string | null {
   if (!boost || !boost.status) {
-    return "Beitrag-Push: beim Abruf nicht gelaufen (läuft unabhängig nach, sobald Freigabe aktiv ist).";
+    return "Beitrag-Push: läuft automatisch, sobald unter Autonomie „Freigeben“ gespeichert ist.";
   }
 
   const created = boost.plansCreated ?? 0;
@@ -91,48 +91,48 @@ function organicBoostNotice(boost: OrganicBoostResponse | null | undefined): str
   const error = boost.lastError?.trim();
 
   if (created + existing > 0) {
-    return `Beitrag-Push: ${created + existing} Bewerbung(en) angelegt — Meta-Kampagne wird jetzt geschrieben und erscheint in der Übersicht.`;
+    return `Beitrag-Push: ${created + existing} Bewerbung(en) angelegt. Die Kampagne wird jetzt bei Meta erstellt und erscheint gleich in der Übersicht.`;
   }
 
   if (boost.status === "MATERIALIZE_FAILED" || failed > 0) {
     if (error?.includes("hard cap would be exceeded")) {
-      return `Beitrag-Push blockiert: Tageslimit (Autonomie) reicht nicht für die aktuelle Budget-Reserve — oft durch frühere Plan-Versuche oder pausierte Meta-Kampagnen mit Restbudget. Fehler: ${error}`;
+      return "Beitrag-Push gestoppt: Dein Tageslimit unter Autonomie reicht dafür nicht aus. Oft liegt das an pausierten Kampagnen, die noch Budget reservieren. Erhöhe das Limit oder beende alte Kampagnen.";
     }
     return error
-      ? `Beitrag-Push fehlgeschlagen: ${error}`
-      : "Beitrag-Push fehlgeschlagen beim Anlegen der Meta-Kampagne.";
+      ? "Beitrag-Push hat nicht geklappt. Adbot versucht es automatisch erneut."
+      : "Beitrag-Push hat nicht geklappt. Adbot versucht es automatisch erneut.";
   }
 
   if (boost.status === "STALE_OR_INVALID_SNAPSHOT") {
-    return "Beitrag-Push: kein gültiger Budget-Snapshot — SQL-Migration 20260806150000 prüfen.";
+    return "Beitrag-Push: Die Budgetdaten von Meta sind nicht aktuell. Adbot holt sie neu und versucht es dann erneut.";
   }
 
   if (boost.status === "NO_ACTIVE_POLICY") {
-    return "Beitrag-Push: Autonomie nicht aktiv (Launches + Statusänderungen).";
+    return "Beitrag-Push: Die Automatik ist noch nicht eingeschaltet. Schalte sie unter Autonomie ein.";
   }
 
   if (boost.status === "ACCOUNT_UNAVAILABLE") {
     if (boost.lastError === "marketing_sync_required") {
-      return "Beitrag-Push: wartet auf letzten gültigen Marketing-Stand (startet automatisch).";
+      return "Beitrag-Push: wartet auf aktuelle Daten von Meta und startet dann automatisch.";
     }
-    return "Beitrag-Push: Konto/Scope nicht bereit (EUR + ads_management).";
+    return "Beitrag-Push: Dein Werbekonto ist noch nicht bereit. Es muss in Euro abrechnen und Adbot braucht die Meta-Berechtigung zum Verwalten deiner Anzeigen.";
   }
 
   if (boost.status === "DISABLED") {
-    return "Beitrag-Push: Einstellungen nicht auf Vollautomatisch aktiv.";
+    return "Beitrag-Push: Steht nicht auf „Vollautomatisch“.";
   }
 
   if (boost.status === "NO_ELIGIBLE_CANDIDATES") {
-    return "Beitrag-Push: keine passenden Beiträge für die aktuellen Filter/Assets.";
+    return "Beitrag-Push: Keine neuen Beiträge, die zu deiner Auswahl passen.";
   }
 
   if (considered === 0) {
-    return "Beitrag-Push: keine is_new-Kandidaten (Filter/Assets oder erster Abruf neuer Assets als Bestand).";
+    return "Beitrag-Push: Keine neuen Beiträge gefunden. Ältere Beiträge bewirbt Adbot nicht automatisch.";
   }
 
   if (skipped > 0) {
     return error
-      ? `Beitrag-Push übersprungen: ${error}`
+      ? "Beitrag-Push: Einige Beiträge wurden übersprungen."
       : `Beitrag-Push: ${skipped} Beitrag(e) übersprungen.`;
   }
 
@@ -140,7 +140,7 @@ function organicBoostNotice(boost: OrganicBoostResponse | null | undefined): str
     return "Beitrag-Push geprüft — keine neue Bewerbung nötig.";
   }
 
-  return `Beitrag-Push-Status: ${boost.status}`;
+  return "Beitrag-Push: Adbot prüft deine Beiträge und startet automatisch.";
 }
 
 function organicBoostNoticeKind(boost: OrganicBoostResponse | null | undefined): NoticeKind {
@@ -266,7 +266,7 @@ export function MetaSyncButton({
                   : body.status === "rate_limited"
                     ? `Meta-Nutzungslimit erreicht.${boostHint ? ` ${boostHint}` : ""}`
                     : response.status >= 500
-                      ? `Abruf-Serverfehler (${response.status}). Bitte kurz warten und erneut versuchen.`
+                      ? "Beim Abruf ist ein Fehler aufgetreten. Bitte kurz warten und erneut versuchen."
                       : "Neue Beiträge konnten gerade nicht abgerufen werden.";
         setNotice({ kind: "error", text: message });
         completeRefresh();

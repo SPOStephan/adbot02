@@ -271,7 +271,7 @@ assert.match(
 );
 assert.match(
   read("src/components/MetaCampaignOverview.tsx"),
-  /ohne Dauer-Aktualisierung der ganzen Seite/,
+  /Adbot erledigt das automatisch im Hintergrund/,
 );
 assert.match(
   read("src/components/MetaCampaignOverview.tsx"),
@@ -505,7 +505,7 @@ assert.match(
 );
 assert.match(
   read("src/components/MetaCampaignOverview.tsx"),
-  /Schreiben gestoppt \(Sicherheitsschranke\)/,
+  /Änderungen angehalten \(Sicherheitsmodus\)/,
 );
 assert.match(
   read("src/components/MetaCampaignOverview.tsx"),
@@ -596,7 +596,7 @@ assert.match(
 );
 assert.match(
   read("src/components/MetaCampaignOverview.tsx"),
-  /Executor arbeitet — noch kein Meta-Versand/,
+  /Wird gerade an Meta übergeben/,
 );
 assert.doesNotMatch(
   read("src/components/MetaCampaignOverview.tsx"),
@@ -1043,7 +1043,7 @@ assert.match(
 );
 assert.match(
   read("src/components/MetaCampaignOverview.tsx"),
-  /Sicherheitsschranke/,
+  /Sicherheitsmodus/,
 );
 assert.match(
   read("src/lib/dashboard/load-customer-dashboard.ts"),

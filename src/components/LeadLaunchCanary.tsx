@@ -2274,7 +2274,7 @@ export function LeadLaunchCanary({
                 : `Möglichst viele „${selectedConversionEvent.labelDe}“`}
             </option>
             <option disabled={!qualityCapiReady || !isLeadEvent} value="quality">
-              Möglichst viele qualifizierte Leads (CAPI-Feedback aktiv)
+              Möglichst viele gute Anfragen (nutzt deine Bewertungen)
             </option>
           </select>
           <span className="mt-1 block text-xs font-medium text-slate-500">
@@ -2527,24 +2527,24 @@ export function LeadLaunchCanary({
           {structuralMode === "two_ads" ? (
             <p className="mt-2 text-xs font-medium text-slate-500">
               Eine Kampagne, eine Anzeigengruppe, zwei getrennte Anzeigen mit
-              gleichem Bild und unterschiedlichem Text. Deaktiviert Textvarianten
-              (automatisch kombinierte Texte).
+              gleichem Bild und unterschiedlichem Text. Automatisch kombinierte
+              Textvarianten sind dabei aus.
             </p>
           ) : null}
           {structuralMode === "two_ad_sets" ? (
             <p className="mt-2 text-xs font-medium text-slate-500">
               Eine Kampagne, zwei Anzeigengruppen, je eine Anzeige.
               Startbudget wird zunächst aufgeteilt; danach schichtet Adbot nach
-              Erfolg um (Summe bleibt gleich). Deaktiviert Textvarianten
-              (automatisch kombinierte Texte).
+              Erfolg um (Summe bleibt gleich). Automatisch kombinierte
+              Textvarianten sind dabei aus.
             </p>
           ) : null}
           {structuralMode === "funnel_split" ? (
             <p className="mt-2 text-xs font-medium text-slate-500">
               Vergleich zweier Funnel: eine Kampagne, zwei Anzeigengruppen, je eine
               Anzeige mit eigener Zielseite. Das Startbudget wird zunächst hälftig
-              aufgeteilt; danach schichtet Adbot nach Erfolg um. Deaktiviert Textvarianten
-              (automatisch kombinierte Texte).
+              aufgeteilt; danach schichtet Adbot nach Erfolg um. Automatisch kombinierte
+              Textvarianten sind dabei aus.
             </p>
           ) : null}
           {structuralMode === "funnel_split" ? (

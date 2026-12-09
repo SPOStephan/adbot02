@@ -229,7 +229,7 @@ try {
         ...baseDaily,
         variantDestinationUrl: "https://example.com/funnel-b",
       }),
-    /2 Ad Sets/,
+    /2 Anzeigengruppen/,
   );
   assert.throws(
     () =>
@@ -239,7 +239,7 @@ try {
         structuralAds: ads,
         useMetaExperiment: true,
       }),
-    /2 Ad Sets/,
+    /2 Anzeigengruppen/,
   );
   assert.throws(
     () =>

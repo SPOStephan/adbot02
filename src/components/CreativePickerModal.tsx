@@ -242,7 +242,7 @@ export function CreativePickerModal({
             ? json.preferredLaunchAssetId
             : (json.brandAssetId ?? fileAssets[0]?.id);
         if (!preferred) {
-          throw new Error(`${file.name || "Datei"}: Upload ohne Asset-ID.`);
+          throw new Error(`${file.name || "Datei"}: Upload hat nicht geklappt. Bitte versuch es erneut.`);
         }
         uploadedAssets.push(...fileAssets);
         preferredIds.push(preferred);
@@ -355,7 +355,7 @@ export function CreativePickerModal({
             ? json.brandAssetId
             : json.assets?.[0]?.brandAssetId;
         if (typeof uploadedId !== "string") {
-          throw new Error(`${checked.file.name}: Upload ohne Asset-ID.`);
+          throw new Error(`${checked.file.name}: Upload hat nicht geklappt. Bitte versuch es erneut.`);
         }
         uploadedAssets.push({
           id: uploadedId,
@@ -449,11 +449,11 @@ export function CreativePickerModal({
             <h2 className="text-lg font-extrabold text-slate-950" id={titleId}>
               {multiSelect
                 ? `Werbemittel wählen oder hochladen (max. ${maxSelected})`
-                : "Creative wählen oder hochladen"}
+                : "Werbemittel wählen oder hochladen"}
             </h2>
             <p className="mt-1 text-sm text-slate-600">
               {multiSelect
-                ? "Wähle mehrere Motive gleichzeitig. Adbot übermittelt sie als eine Dynamic Creative; Meta optimiert die Ausspielung."
+                ? "Wähle mehrere Motive gleichzeitig. Meta zeigt dann automatisch das Motiv, das am besten ankommt."
                 : "Ein Bild mit Auto-Zuschnitt — oder deine drei Meta-Formate fertig hochladen. Alles landet in der Media Library."}
             </p>
           </div>
@@ -753,7 +753,7 @@ export function CreativePickerModal({
           >
             {multiSelect
               ? `${effectiveSelectedIds.length} Werbemittel übernehmen`
-              : "Creative übernehmen"}
+              : "Werbemittel übernehmen"}
           </button>
         </div>
       </div>

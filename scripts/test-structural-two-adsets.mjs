@@ -169,7 +169,7 @@ try {
         structuralAdSetCount: 2,
         structuralAds: ads,
       }),
-    /mindestens 2,00 EUR/,
+    /mindestens 2,00 €/,
   );
 
   assert.throws(
@@ -181,7 +181,7 @@ try {
         structuralAdSetCount: 2,
         structuralAds: ads,
       }),
-    /AD_SET/,
+    /pro Anzeigengruppe/,
   );
 } finally {
   await rm(temporaryDirectory, { recursive: true, force: true });

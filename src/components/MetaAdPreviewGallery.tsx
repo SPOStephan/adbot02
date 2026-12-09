@@ -103,7 +103,7 @@ export function MetaAdPreviewGallery({
         {mode === "dynamic" ? (
           <p className="mt-1 text-xs font-semibold leading-5 text-slate-600">
             {isTruncated
-              ? "Bei Dynamic Creative zeigt Adbot repräsentative mögliche Kombinationen. Meta kann alle gewählten Varianten dynamisch kombinieren und entscheidet selbst, welche davon ausgespielt wird."
+              ? "Adbot zeigt hier Beispiele für mögliche Kombinationen. Meta kombiniert deine Bilder und Texte selbst und zeigt die, die am besten ankommen."
               : "Meta kann diese gewählten Varianten dynamisch ausspielen und entscheidet selbst, welche Kombination wann erscheint."}
           </p>
         ) : null}

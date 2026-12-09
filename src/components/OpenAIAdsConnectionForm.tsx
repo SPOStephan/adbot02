@@ -299,9 +299,9 @@ export function OpenAIAdsConnectionForm({
             In zwei kurzen Schritten zum verbundenen Werbekonto
           </h2>
           <p className="mt-3 text-sm leading-6 text-slate-300">
-            OpenAI bietet für Ads derzeit noch keinen automatischen OAuth-Dialog
-            wie Meta. Deshalb erzeugst du einmal einen accountgebundenen Schlüssel;
-            Adbot übernimmt Prüfung, Verschlüsselung und Datenimport.
+            Anders als bei Meta gibt es bei ChatGPT noch kein Anmeldefenster. Du
+            erstellst deshalb einmal einen Zugangsschlüssel für dein Werbekonto.
+            Den Rest erledigt Adbot.
           </p>
 
           <ol className="mt-7 space-y-5">
@@ -365,18 +365,18 @@ export function OpenAIAdsConnectionForm({
                 Schritt 2
               </p>
               <h3 className="mt-1 text-xl font-black text-slate-950">
-                API-Key sicher verbinden
+                Zugangsschlüssel einfügen
               </h3>
             </div>
           </div>
 
           <p className="mt-4 text-sm leading-6 text-slate-600">
-            Füge den neu erstellten Ads-API-Key hier ein. OpenAI ordnet ihn
+            Füge den neu erstellten Zugangsschlüssel (API-Key) hier ein. OpenAI ordnet ihn
             automatisch genau einem Werbekonto zu – du musst keine Konto-ID eingeben.
           </p>
 
           <label className="mt-5 block text-sm font-bold text-slate-800">
-            OpenAI Ads API-Key
+            Zugangsschlüssel (API-Key)
             <input
               aria-describedby="openai-ads-key-security"
               autoCapitalize="none"
@@ -385,7 +385,7 @@ export function OpenAIAdsConnectionForm({
               className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 font-mono text-sm outline-none transition focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
               name="apiKey"
               onChange={(event) => setApiKey(event.target.value)}
-              placeholder="Ads-API-Key hier einfügen"
+              placeholder="Zugangsschlüssel hier einfügen"
               required
               spellCheck={false}
               type="password"
@@ -399,9 +399,9 @@ export function OpenAIAdsConnectionForm({
           >
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-blue-700" />
             <p>
-              Der Key wird serverseitig bei OpenAI geprüft, anschließend
-              AES-256-GCM-verschlüsselt gespeichert und nach dem Absenden aus diesem
-              Formular entfernt. Er erscheint nie in einer URL oder im Browser-Speicher.
+              Adbot prüft den Schlüssel direkt bei OpenAI und speichert ihn
+              verschlüsselt. Er wird nach dem Absenden aus dem Formular gelöscht und
+              nirgends in deinem Browser gespeichert.
             </p>
           </div>
 
@@ -413,7 +413,7 @@ export function OpenAIAdsConnectionForm({
               <p>{error}</p>
               <p className="mt-1 font-normal">
                 Prüfe im Ads Manager, ob du das richtige Werbekonto ausgewählt und
-                den vollständigen Ads-API-Key kopiert hast.
+                den vollständigen Zugangsschlüssel kopiert hast.
               </p>
             </div>
           ) : null}

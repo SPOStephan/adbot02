@@ -93,7 +93,7 @@ const SYNC_STATUS = {
       "Der automatische Abruf versucht es nach einer sicheren Pause erneut.",
   },
   assets_setup: {
-    label: "Assets ergänzen",
+    label: "Seite oder Profil fehlt",
     className: "bg-amber-50 text-amber-800 ring-amber-200",
     description:
       "Meta ist verbunden. Für den Beitragsabruf fehlen noch eine Facebook-Seite oder ein Instagram-Konto.",
@@ -364,7 +364,7 @@ export function MetaContentSyncPanel({
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-600">
-                Meta Content Sync
+                Beiträge von Meta
               </p>
               <h2 className="mt-2 text-xl font-extrabold tracking-tight">
                 Beiträge sicher abrufen
@@ -449,7 +449,7 @@ export function MetaContentSyncPanel({
                 <p className="mt-2 text-xs leading-5 text-red-800">
                   {writeScopeGranted
                     ? "Der Lesezugriff ist abgelaufen oder wurde von Meta widerrufen."
-                    : "Bitte Meta erneut verbinden und ads_management freigeben."}
+                    : "Bitte Meta erneut verbinden und dabei erlauben, dass Adbot deine Anzeigen verwalten darf."}
                 </p>
                 <form action="/api/connectors/meta/start" method="post">
                   <button
@@ -464,13 +464,12 @@ export function MetaContentSyncPanel({
             ) : needsContentAssetSetup ? (
               <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
                 <p className="text-sm font-bold text-amber-950">
-                  Meta ist verbunden — für den Beitragsabruf fehlen noch Assets.
+                  Meta ist verbunden, aber es fehlt noch eine Facebook-Seite oder ein Instagram-Profil.
                 </p>
                 <p className="mt-2 text-xs leading-5 text-amber-900">
-                  Es braucht mindestens eine Facebook-Seite und ein verknüpftes
-                  Instagram-Konto. Werbekonten steuern nur Ads und blockieren den
-                  Beitragsabruf nicht. Über „Assets erweitern“ nachziehen, dann Abruf
-                  starten. Neu verbinden ist dafür nicht nötig.
+                  Adbot braucht mindestens eine Facebook-Seite und ein damit
+                  verknüpftes Instagram-Profil. Füge sie über „Assets erweitern“
+                  hinzu und starte dann den Abruf. Neu verbinden ist dafür nicht nötig.
                 </p>
                 <MetaSyncButton
                   lastSyncStartedAt={snapshot.lastSyncStartedAt}
@@ -498,9 +497,9 @@ export function MetaContentSyncPanel({
 
         {!snapshot.baselineCompleted ? (
           <div className="mx-5 mb-6 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm leading-6 text-blue-950 sm:mx-6">
-            <span className="font-bold">Sicherer Ausgangsbestand:</span> Beim ersten
-            Abruf werden vorhandene Beiträge eingelesen, aber nicht als neu markiert.
-            Erst später veröffentlichte Inhalte erscheinen als neue Kandidaten.
+            <span className="font-bold">Erster Abruf:</span> Adbot liest deine bisherigen
+            Beiträge ein. Ältere Beiträge bewirbt Adbot nicht automatisch, nur neue, die
+            du ab jetzt veröffentlichst.
           </div>
         ) : null}
       </section>
@@ -688,8 +687,8 @@ export function MetaContentSyncPanel({
         historySummary.facebook === 0 ? (
           <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950">
             Heute wurden Instagram-Beiträge erkannt, aber keine Facebook-Beiträge.
-            Wenn auf der Seite neue Posts liegen, prüfe den Asset-Abruf oben
-            (Status „Teilweise aktualisiert“ oder fehlendes Facebook-Datum).
+            Falls auf deiner Facebook-Seite neue Beiträge sind, prüf oben den Status
+            der Seite (zum Beispiel „Teilweise aktualisiert“).
           </p>
         ) : null}
 

@@ -434,8 +434,8 @@ export function OpenAIAdsWorkspace({ accounts }: Props) {
                   `${providerDate(activationToConfirm.startTime, activationToConfirm.accountTimezone)} bis ${providerDate(activationToConfirm.endTime, activationToConfirm.accountTimezone)}`,
                 ],
                 ["Standorte", activationToConfirm.locationIds.join(", ")],
-                ["Creative-Titel", activationToConfirm.title],
-                ["Creative-Text", activationToConfirm.body],
+                ["Anzeigentitel", activationToConfirm.title],
+                ["Anzeigentext", activationToConfirm.body],
                 ["Bildquelle", activationToConfirm.imageUrl],
                 ["Ziel-URL", activationToConfirm.targetUrl],
               ].map(([label, value]) => (
@@ -679,7 +679,7 @@ export function OpenAIAdsWorkspace({ accounts }: Props) {
                 </div>
               ) : (
                 <p className="mt-4 text-sm text-slate-600">
-                  Noch keine Kampagnen im vollständigen OpenAI-Ads-Snapshot.
+                  Noch keine Kampagnen gefunden.
                 </p>
               )}
             </div>
@@ -760,13 +760,13 @@ export function OpenAIAdsWorkspace({ accounts }: Props) {
             <footer className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-500">
               <span>Zeitzone: {account.timezone ?? "–"}</span>
               <span>
-                Conversion-Attribution: {account.conversionInsightsAvailable ? "verfügbar" : "nicht verfügbar"}
+                Ergebnis-Messung: {account.conversionInsightsAvailable ? "verfügbar" : "nicht verfügbar"}
               </span>
               <span>Letzter Start: {dateTime(account.lastSyncStartedAt)}</span>
               <span>Nächster Abruf: {dateTime(account.nextSyncAt)}</span>
               {account.syncErrorCode ? (
                 <span className="font-bold text-rose-700">
-                  Fehlercode: {account.syncErrorCode}
+                  Letzter Abruf hat nicht geklappt ({account.syncErrorCode})
                 </span>
               ) : null}
             </footer>

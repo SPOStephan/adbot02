@@ -40,15 +40,15 @@ async function apiJson(
 
 function capiStatusLabel(pixel: ConfirmedPixelView) {
   if (pixel.capiViaConnection || pixel.capiProbeStatus === "ok") {
-    return "CAPI über Meta-Verbindung aktiv";
+    return "Tracking aktiv";
   }
   if (pixel.capiProbeStatus === "denied") {
-    return "CAPI über Verbindung abgelehnt — Login-Konfiguration prüfen";
+    return "Tracking abgelehnt: Meta neu verbinden und Pixel auswählen";
   }
   if (pixel.capiProbeStatus === "error") {
-    return "CAPI-Prüfung fehlgeschlagen";
+    return "Tracking-Prüfung hat nicht geklappt";
   }
-  return "CAPI noch nicht über die Verbindung geprüft";
+  return "Tracking noch nicht geprüft";
 }
 
 export function MetaPixelBinding({ pixels, standalone = false }: Props) {
@@ -123,7 +123,7 @@ export function MetaPixelBinding({ pixels, standalone = false }: Props) {
         message:
           typeof result.message === "string" && result.message
             ? result.message
-            : "Pixel bestätigt. Funnel und Freebie übernehmen die ID automatisch (wenn dort noch keine andere steht). Lead-Events melden sie danach selbst an Meta — ohne weiteren Token.",
+            : "Pixel bestätigt. Funnel und Freebie nutzen es ab jetzt automatisch (falls dort noch kein anderes eingetragen ist). Neue Kontakte meldet Adbot automatisch an Meta.",
       });
       router.refresh();
     } catch (error) {
@@ -151,8 +151,8 @@ export function MetaPixelBinding({ pixels, standalone = false }: Props) {
           typeof result.message === "string" && result.message
             ? result.message
             : ok
-              ? "CAPI über die Meta-Verbindung funktioniert."
-              : "CAPI über die Meta-Verbindung wurde abgelehnt.",
+              ? "Das Tracking funktioniert."
+              : "Meta hat das Tracking abgelehnt. Bitte verbinde Meta neu und wähle dabei dein Pixel aus.",
       });
       router.refresh();
     } catch (error) {
@@ -161,7 +161,7 @@ export function MetaPixelBinding({ pixels, standalone = false }: Props) {
         message:
           error instanceof Error
             ? error.message
-            : "CAPI-Prüfung über die Meta-Verbindung fehlgeschlagen.",
+            : "Die Tracking-Prüfung hat nicht geklappt. Bitte versuch es noch einmal.",
       });
     } finally {
       setPending(false);
@@ -215,12 +215,11 @@ export function MetaPixelBinding({ pixels, standalone = false }: Props) {
             Meta Pixel für Kampagnen verbinden
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-            Adbot lädt die Pixel direkt aus dem verbundenen Werbekonto, prüft die
-            Conversions API und bestätigt die Verbindung nur bei Erfolg. Funnel
-            und Freebie übernehmen die ID automatisch
-            (leere Felder werden befüllt; abweichende manuelle Einträge bleiben
-            unangetastet). Wenn jemand den Funnel absendet oder ein Freebie
-            bestätigt, meldet Adbot das als Lead an Meta — ohne Events-Manager-Token.
+            Adbot lädt deine Pixel direkt aus dem verbundenen Werbekonto und prüft,
+            ob alles funktioniert. Funnel und Freebie übernehmen das Pixel automatisch
+            (eigene Einträge, die du dort schon gemacht hast, bleiben erhalten). Trägt
+            sich jemand in deinen Funnel oder dein Freebie ein, meldet Adbot das
+            automatisch an Meta. Du musst dafür nichts weiter einrichten.
           </p>
         </div>
       </div>
@@ -333,7 +332,7 @@ export function MetaPixelBinding({ pixels, standalone = false }: Props) {
           ) : (
             <Target className="size-4" />
           )}
-          CAPI prüfen und Pixel bestätigen
+          Tracking prüfen und Pixel bestätigen
         </button>
       </div>
 

@@ -106,16 +106,16 @@ export function formatOrganicBoostFailureDetail(input: {
     if (stepCode === "meta_graph_adset_budget_sharing_bid_strategy"
       || stepCode.endsWith("_s4834005")) {
       return stepDetail
-        ?? "Meta verlangt Gebotsstrategie (bid_strategy) bei Anzeigengruppen-Budgetaufteilung";
+        ?? "Meta hat die Anzeige abgelehnt, weil eine Gebotseinstellung fehlt. Adbot versucht es erneut.";
     }
     if (stepCode === "meta_graph_adset_budget_sharing") {
       return stepDetail
         ?? (stepKey
-          ? `Meta verlangt is_adset_budget_sharing_enabled bei „${stepKey}“`
-          : "Meta verlangt is_adset_budget_sharing_enabled für die Kampagne");
+          ? `Meta hat „${stepKey}“ wegen einer fehlenden Budgeteinstellung abgelehnt`
+          : "Meta hat die Kampagne wegen einer fehlenden Budgeteinstellung abgelehnt");
     }
     if (stepCode === "meta_graph_special_ad_categories") {
-      return stepDetail ?? "Meta verlangt special_ad_categories an der Kampagne";
+      return stepDetail ?? "Meta verlangt eine Angabe, ob die Anzeige zu einer besonderen Kategorie (z. B. Jobs, Wohnen, Kredit) gehört";
     }
     if (stepCode.startsWith("meta_graph_")) {
       const label = formatMetaGraphCodeLabel(stepCode);
@@ -126,7 +126,7 @@ export function formatOrganicBoostFailureDetail(input: {
       }
       return stepKey
         ? `Meta hat „${stepKey}“ abgelehnt (${label})`
-        : `Meta hat den Schreibschritt abgelehnt (${label})`;
+        : `Meta hat die Änderung abgelehnt (${label})`;
     }
     return stepDetail
       ? (stepKey ? `${stepKey}: ${stepDetail}` : stepDetail)
@@ -137,14 +137,14 @@ export function formatOrganicBoostFailureDetail(input: {
 
   const reason = input.planBlockedReason?.trim() || null;
   if (reason === "account_operation_lease_busy") {
-    return "Meta-Versand wartet kurz auf freie Account-Schreibfreigabe.";
+    return "Wartet kurz, weil gerade eine andere Änderung an Meta übergeben wird.";
   }
   if (reason === "organic_preflight_kill_switch" || reason === "writes_frozen") {
     // Never claim Meta is writing while the kill-switch soft-block is still set.
     if (input.writesAllowed) {
-      return "Freigeben ist aktiv — Warteschlange wird automatisch nachgezogen";
+      return "Freigeben ist aktiv. Adbot startet die Bewerbung automatisch.";
     }
-    return "Schreiben gestoppt (Sicherheitsschranke). Freigabe wurde ggf. systemseitig widerrufen — z. B. durch Traffic/Lead-Vorbereitung.";
+    return "Änderungen angehalten (Sicherheitsmodus). Das passiert zum Beispiel kurz, während Adbot eine andere Kampagne vorbereitet.";
   }
   if (reason?.startsWith("meta_graph_")) {
     if (stepDetail) {
@@ -156,10 +156,10 @@ export function formatOrganicBoostFailureDetail(input: {
     return "Wird automatisch neu angestoßen";
   }
   if (reason === "organic_preflight_marketing_sync_stale") {
-    return "Marketing-Abruf zu alt — noch kein Meta-Versand";
+    return "Die Daten von Meta sind nicht mehr aktuell. Adbot holt sie neu und startet dann.";
   }
   if (reason === "organic_preflight_not_ready") {
-    return "Voraussetzungen noch nicht erfüllt — noch kein Meta-Versand";
+    return "Es fehlen noch Voraussetzungen. Prüf die Einstellungen unter Autonomie.";
   }
   if (reason) {
     return reason;
@@ -313,7 +313,7 @@ export function deriveOrganicBoostDelivery(input: {
   ) {
     return {
       deliveryState: "queued",
-      deliveryLabel: "Executor arbeitet — noch kein Meta-Versand",
+      deliveryLabel: "Wird gerade an Meta übergeben",
     };
   }
 
@@ -368,10 +368,10 @@ export type MetaCreativeOptimizationCycleView = {
 };
 
 const CREATIVE_CYCLE_COMPLETION_LABELS: Record<string, string> = {
-  operational_traffic_dominance: "Operativ klarer Traffic-Gewinner",
+  operational_traffic_dominance: "Klarer Gewinner bei den Klicks",
   insufficient_volume: "Ohne Gewinner: Mindestvolumen nicht erreicht",
   imbalanced_delivery: "Ohne Gewinner: Auslieferung nicht vergleichbar",
-  no_delivery_agreement: "Ohne Gewinner: Reichweite und Spend widersprechen dem CTR-Rang",
+  no_delivery_agreement: "Ohne Gewinner: Reichweite, Ausgaben und Klicks ergeben kein klares Bild",
   no_consistent_lift: "Ohne Gewinner: Vorsprung nicht über sechs Tage stabil",
 };
 
@@ -717,7 +717,7 @@ const countLabels = [
   ["Kampagnen", "campaigns"],
   ["Anzeigengruppen", "adSets"],
   ["Anzeigen", "ads"],
-  ["Creatives", "creatives"],
+  ["Werbemittel", "creatives"],
   ["Tageswerte", "insights"],
 ] as const;
 
@@ -760,7 +760,7 @@ export function MetaCampaignOverview({
     (organicBoostCampaigns.some(
       (campaign) =>
         typeof campaign.failureDetail === "string" &&
-        campaign.failureDetail.includes("Sicherheitsschranke"),
+        campaign.failureDetail.includes("Sicherheitsmodus"),
     ) ||
       (organicBoostConfigured &&
         organicBoostCampaigns.some(
@@ -826,8 +826,8 @@ export function MetaCampaignOverview({
             <div className="mt-5 space-y-3">
               {organicBoostKillSwitchBlocked ? (
                 <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950">
-                  Meta-Schreiben ist über die{" "}
-                  <strong>Sicherheitsschranke</strong> gestoppt. Öffne{" "}
+                  Änderungen bei Meta sind über den{" "}
+                  <strong>Sicherheitsmodus</strong> angehalten. Öffne{" "}
                   <a
                     className="font-bold underline underline-offset-2"
                     href="#automation-control-center"
@@ -941,9 +941,9 @@ export function MetaCampaignOverview({
               </div>
               <OrganicBoostLiveRefresh active={awaitingOrganicBoostProgress} />
               <p className="mt-3 text-xs font-medium leading-5 text-slate-500">
-                Status „Boost aktiv“ kommt vom Versand. Ausgaben kommen aus dem
-                Meta-Abruf (Ad- + Kampagnen-Insights, inkl. heute) und — wenn
-                Insights noch nachlaufen — aus dem Budgetrest der Ad Sets.
+                „Boost aktiv“ heißt: Meta spielt die Anzeige aus. Die Ausgaben holt
+                Adbot direkt von Meta (inklusive heute). Liegen die Zahlen von Meta
+                noch nicht vor, schätzt Adbot sie aus dem verbleibenden Budget.
               </p>
               {organicBoostConfigured ? (
                 <OrganicBoostPlanButton label="Manuell erneut prüfen" />
@@ -959,8 +959,8 @@ export function MetaCampaignOverview({
                 <p className="mt-1 text-sm leading-6 text-slate-500">
                   {organicBoostConfigured
                     ? pendingBoostCandidateCount > 0
-                      ? `${pendingBoostCandidateCount} erkannte Beiträge warten noch auf Plan/Meta-Versand. Adbot holt das serverseitig nach — ohne Dauer-Aktualisierung der ganzen Seite.`
-                      : "Automatischer Beitrag-Push ist eingeschaltet. Neue Kampagnen erscheinen hier, sobald Adbot den Plan angelegt hat — Meta-Freigabe kann danach noch ausstehen."
+                      ? `${pendingBoostCandidateCount} erkannte Beiträge warten noch darauf, beworben zu werden. Adbot erledigt das automatisch im Hintergrund.`
+                      : "Automatischer Beitrag-Push ist eingeschaltet. Neue Kampagnen erscheinen hier, sobald Adbot sie angelegt hat. Meta prüft die Anzeigen eventuell noch."
                     : "Sobald Adbot organische Beiträge bewirbt, erscheinen sie hier mit Ausgaben, Restbudget und Laufzeit."}
                 </p>
                 {organicBoostConfigured && pendingBoostCandidateCount > 0 ? (
@@ -975,10 +975,13 @@ export function MetaCampaignOverview({
                         : "text-slate-600"
                     }`}
                   >
-                    Letzter Planner-Status: {organicPlannerStatus ?? "noch nicht gelaufen"}
-                    {organicPlannerLastError
-                      ? ` · ${organicPlannerLastError}`
-                      : " · Bitte „Manuell erneut prüfen“ — der genaue Blocker erscheint hier."}
+                    {organicPlannerLastError ||
+                    organicPlannerStatus === "MATERIALIZE_FAILED" ||
+                    organicPlannerStatus === "ACCOUNT_UNAVAILABLE" ||
+                    organicPlannerStatus === "STALE_OR_INVALID_SNAPSHOT" ||
+                    organicPlannerStatus === "NO_ACTIVE_POLICY"
+                      ? "Gerade hängt etwas. Prüf unter Autonomie, ob die Automatik an ist und „Freigeben“ gespeichert ist."
+                      : "Adbot arbeitet daran. Mit „Manuell erneut prüfen“ siehst du, woran es gerade hängt."}
                   </p>
                 ) : null}
                 <OrganicBoostLiveRefresh active={awaitingOrganicBoostProgress} />
@@ -1051,11 +1054,11 @@ export function MetaCampaignOverview({
               <p className="mt-1 text-sm leading-6 break-words text-red-800">
                 Die zuletzt vollständig gespeicherten Live-Daten bleiben unverändert erhalten.
                 {errorCode === "marketing_meta_100"
-                  ? " Meta hat einen Kampagnen-/Insights-Aufruf abgelehnt (Code 100, oft Parameter/Berechtigung). Beitrag-Abruf und Beitrag-Push laufen getrennt weiter."
+                  ? " Meta hat die Abfrage der Kampagnenzahlen abgelehnt, meist wegen einer fehlenden Berechtigung. Beiträge und Beitrag-Push laufen davon unabhängig weiter."
                   : errorCode === "marketing_invalid_hierarchy"
-                    ? " Die Kampagnen-Hierarchie war inkonsistent — der Abruf speichert den Account-Stand (EUR/sync_id) trotzdem und belässt die letzten Live-Kampagnen."
+                    ? " Meta hat unvollständige Kampagnendaten geliefert. Adbot zeigt weiter den letzten vollständigen Stand."
                     : null}{" "}
-                Fehlercode: {errorCode ?? "marketing_sync_failed"}.
+                Adbot versucht es beim nächsten Abruf automatisch erneut.
               </p>
             </div>
           </div>
@@ -1069,7 +1072,7 @@ export function MetaCampaignOverview({
             <div>
               <p className="text-sm font-bold">Kampagnenabruf kurz übersprungen</p>
               <p className="mt-1 text-sm leading-6 text-amber-900">
-                Ein paralleler Vorgang (z.&nbsp;B. Beitrag-Push) hatte die Konto-Lease. Die letzten erfolgreichen Kampagnendaten bleiben gültig; Beitrag-Push läuft unabhängig weiter.
+                Gerade lief ein anderer Vorgang (z.&nbsp;B. Beitrag-Push). Du siehst weiter die letzten Kampagnendaten, der nächste Abruf holt den Rest nach. Beitrag-Push läuft unabhängig weiter.
               </p>
             </div>
           </div>
@@ -1077,23 +1080,21 @@ export function MetaCampaignOverview({
 
         <section className="mt-8" aria-labelledby="meta-creative-optimizer-title">
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-600">
-            Autonome Creative-Optimierung
+            Automatische Anzeigen-Optimierung
           </p>
           <h3 className="mt-2 text-lg font-extrabold" id="meta-creative-optimizer-title">
             Anzeigen und Formate im kontrollierten Test
           </h3>
           <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-500">
-            Adbot startet höchstens eine zusätzliche Anzeige im bestehenden Ad Set.
-            Ein Verlierer wird erst nach einem vorab festen Sieben-Tage-Fenster pausiert:
-            pro Arm mindestens 1.000 Impressionen, 50 EUR Spend und 100 Link-Klicks;
-            das Verhältnis kleiner zu größer muss bei Impressionen und Spend jeweils
-            mindestens 0,5 betragen. Der Gewinner braucht mindestens zehn Prozent
-            Link-CTR-Vorsprung und die höhere Link-CTR an wenigstens sechs Tagen.
-            Diese festen Regeln definieren die operative Traffic-Dominanz.
-            Kampagnen-, Ad-Set- und Budgetwerte bleiben unverändert.
-            Meta verteilt die Ads adaptiv; das Ergebnis ist daher eine konservative
-            Betriebsentscheidung in der beobachteten Auslieferung, kein randomisierter
-            Kausaltest des Creatives.
+            Adbot testet eine zusätzliche Anzeige gegen deine bestehende. Nach sieben
+            Tagen pausiert Adbot die schwächere, aber nur, wenn beide genug Daten haben:
+            jeweils mindestens 1.000 Einblendungen, 50 € Ausgaben und 100 Klicks. Außerdem
+            muss die seltener gezeigte Anzeige mindestens halb so viele Einblendungen und
+            Ausgaben haben wie die andere. Die bessere Anzeige muss mindestens zehn Prozent
+            mehr Klicks pro Einblendung erzielen und an mindestens sechs Tagen vorne
+            liegen. Budget und Kampagne bleiben unverändert. Weil Meta die Anzeigen
+            selbst verteilt, ist das eine vorsichtige Entscheidung, kein exakter
+            wissenschaftlicher Test.
           </p>
           {creativeOptimizationCycles.length ? (
             <div className="mt-5 grid gap-3 lg:grid-cols-2">
@@ -1127,11 +1128,11 @@ export function MetaCampaignOverview({
                         {statusLabel}
                       </span>
                       <span className="text-xs font-semibold text-slate-500">
-                        {cycle.testKind === "FORMAT" ? "Formattest" : "Creative-Test"}
+                        {cycle.testKind === "FORMAT" ? "Formattest" : "Anzeigentest"}
                       </span>
                     </div>
                     <p className="mt-3 text-sm font-bold text-slate-900">
-                      Ad Set {cycle.platformAdSetId}
+                      Anzeigengruppe {cycle.platformAdSetId}
                     </p>
                     <p className="mt-1 text-xs leading-5 text-slate-500">
                       Gestartet: {formatDateTime(cycle.startedAt ?? cycle.createdAt)}
@@ -1152,8 +1153,8 @@ export function MetaCampaignOverview({
             <div className="mt-5 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5">
               <p className="text-sm font-bold text-slate-900">Noch kein sicherer Testzyklus</p>
               <p className="mt-1 text-sm leading-6 text-slate-500">
-                Adbot startet automatisch, sobald ein von Adbot verwaltetes aktives Ad Set
-                genau eine geeignete Anzeige und ein freigegebenes alternatives Asset enthält.
+                Adbot startet automatisch, sobald eine von Adbot gesteuerte Anzeigengruppe
+                genau eine passende Anzeige hat und ein weiteres freigegebenes Bild bereitliegt.
               </p>
             </div>
           )}
@@ -1169,9 +1170,9 @@ export function MetaCampaignOverview({
                 Ranking, Umschichtung und feste Schwellen
               </h3>
               <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-500">
-                Klassische Regeln bleiben Analyse. Budget-Umschichtung kann bei aktiver
-                Autonomie automatisch handeln. Anzeigenpausen erfolgen ausschließlich
-                über den oben dokumentierten festen Traffic-Creative-Testvertrag.
+                Die Regeln hier sind Hinweise für dich. Ist die Automatik an, kann Adbot
+                Budget automatisch umschichten. Anzeigen pausiert Adbot nur über den oben
+                beschriebenen Anzeigentest.
               </p>
             </div>
           </div>
@@ -1323,7 +1324,7 @@ export function MetaCampaignOverview({
               <Megaphone className="mx-auto size-7 text-slate-400" />
               <p className="mt-3 font-bold text-slate-900">Noch keine Kampagnendaten verfügbar</p>
               <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-slate-500">
-                Starte den bestehenden sicheren Abruf. Bei einem vollständigen Marketing-Snapshot erscheint hier die tatsächlich zugängliche Kampagnenhierarchie; ein leeres Werbekonto bleibt eindeutig als leer erkennbar.
+                Starte den Abruf. Danach siehst du hier alle Kampagnen deines Werbekontos. Hat dein Werbekonto noch keine Kampagnen, steht das hier auch so.
               </p>
             </div>
           </div>

@@ -57,17 +57,18 @@ async function DomainsBody() {
         </h2>
         <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-600">
           <li>
-            <span className="font-semibold text-slate-800">Kampagnen</span>{" "}
-            (Traffic-Launch): verbundene Domains erscheinen als Dropdown für die
-            Ziel-URL.
+            <span className="font-semibold text-slate-800">Kampagnen</span>
+            : Beim Kampagnenstart kannst du deine verbundenen Domains als Ziel
+            auswählen.
           </li>
           <li>
             <span className="font-semibold text-slate-800">Funnel / Freebie</span>
-            : bestehende Domain dort oder hier anbinden (kein Kauf). Sync zeigt Herkunft und Bindung in
-            dieser Liste. Account-Domain = alle Funnel unter /f/slug. Funnel-Domain = Root eines Funnels.
-            Kunde setzt nur CNAME — SSL/Hosting wird automatisch gesetzt. An einen Funnel gebundene READY-Domain ist auch die
-            Adresse für Bewerbungsübersicht und Verwaltung. Eine Domain nicht
-            an Funnel und Freebie gleichzeitig binden.
+            : Deine bestehende Domain dort oder hier verbinden. In dieser Liste siehst du,
+            wofür jede Domain genutzt wird. Eine Domain kann entweder alle deine Funnel zeigen
+            (jeder mit eigener Unterseite) oder genau einen Funnel. Du trägst nur einen
+            CNAME-Eintrag bei deinem Domain-Anbieter ein, den Rest erledigt Adbot. Über eine
+            fertig eingerichtete Funnel-Domain erreichst du auch deine Bewerbungsübersicht.
+            Eine Domain nicht gleichzeitig für Funnel und Freebie nutzen.
           </li>
         </ul>
         <div className="mt-5 flex flex-wrap gap-3">

@@ -5,7 +5,7 @@ Einfache Schritte für dich und für Kundinnen und Kunden. Ziel: Eine echte Bewe
 ## 1. Meta Pixel in Adbot verbinden
 
 1. Meta muss verbunden sein. Unter **Tracking** lädt Adbot die Pixel am verbundenen Werbekonto.
-2. Pixel wählen und **CAPI prüfen und Pixel bestätigen**. Adbot prüft mit dem Connection-Token, ob Conversions API wirklich schreibbar ist.
+2. Pixel wählen und **Tracking prüfen und Pixel bestätigen**. Adbot prüft mit dem Connection-Token, ob Conversions API wirklich schreibbar ist.
 3. Das Conversion-Event bleibt im Regelfall `LEAD`.
 4. Wenn Liste oder Prüfung scheitert: Pixel/Dataset in der Login-for-Business-Konfiguration zuweisen, dann Meta neu verbinden. Ein Events-Manager-Token ist nicht der Kundenweg.
 

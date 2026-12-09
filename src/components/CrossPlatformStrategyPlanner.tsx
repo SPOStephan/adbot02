@@ -454,14 +454,14 @@ export function CrossPlatformStrategyPlanner({
               {plan.comparison.ready
                 ? "Der Plan verteilt das bestätigte Gesamtbudget ausschließlich zwischen vergleichbaren Plattformen. "
                 : "Dieser Stand verteilt kein Budget, weil noch kein belastbarer Plattformvergleich möglich ist. "}
-              Konkrete Kampagnen- oder Anzeigengruppenänderungen benötigen zusätzlich
-              providerbezogene Budget-Owner, Währung und Mutationshistorie.
+              Bevor Adbot einzelne Kampagnen ändert, braucht es pro Plattform noch die
+              Budgetdaten, die Währung und den bisherigen Verlauf.
             </p>
             <ul className="mt-3 grid gap-2 text-sm text-slate-700 md:grid-cols-2">
-              <li>Später maximal 20 % Budgetänderung je Budgetobjekt und 24 Stunden</li>
-              <li>Später zwölf Stunden Cooldown je geändertem Budgetobjekt</li>
-              <li>Frischer Read vor und Read-back nach jedem späteren Write</li>
-              <li>Dieser Plan hat keine Provideraktion erzeugt</li>
+              <li>Budgets ändern sich um höchstens 20 % pro Tag</li>
+              <li>Nach jeder Änderung mindestens 12 Stunden Pause</li>
+              <li>Adbot prüft vor und nach jeder Änderung den aktuellen Stand</li>
+              <li>Dieser Plan hat noch nichts bei den Plattformen geändert</li>
             </ul>
           </div>
         </section>

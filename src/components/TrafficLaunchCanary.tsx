@@ -761,8 +761,8 @@ export function TrafficLaunchCanary({
         dailyBudget,
         destinationUrl: landing.href,
         campaignName: `Adbot Traffic ${stamp}`,
-        adSetName: `Traffic AdSet ${stamp}`,
-        creativeName: `Traffic Creative ${stamp}`,
+        adSetName: `Traffic Anzeigengruppe ${stamp}`,
+        creativeName: `Traffic Werbemittel ${stamp}`,
         adName: `Traffic Ad ${stamp}`,
         reason: PROTOCOL_APPROVE_REASON,
         confirmation: "AKTIV-LAUNCH VORBEREITEN",
@@ -1301,7 +1301,7 @@ export function TrafficLaunchCanary({
               [
                 { value: "off" as const, label: "Aus" },
                 { value: "two_ads" as const, label: "2 Anzeigen" },
-                { value: "two_ad_sets" as const, label: "2 Ad Sets" },
+                { value: "two_ad_sets" as const, label: "2 Anzeigengruppen" },
                 {
                   value: "funnel_split" as const,
                   label: "Zwei Zielseiten vergleichen",
@@ -1337,24 +1337,24 @@ export function TrafficLaunchCanary({
           {structuralMode === "two_ads" ? (
             <p className="mt-2 text-xs font-medium text-slate-500">
               Eine Kampagne, eine Anzeigengruppe, zwei getrennte Anzeigen mit
-              gleichem Bild und unterschiedlichem Text. Deaktiviert Textvarianten
-              (Dynamic Creative).
+              gleichem Bild und unterschiedlichem Text. Automatisch kombinierte
+              Textvarianten sind dabei aus.
             </p>
           ) : null}
           {structuralMode === "two_ad_sets" ? (
             <p className="mt-2 text-xs font-medium text-slate-500">
               Eine Kampagne, zwei Anzeigengruppen, je eine Anzeige.
               Startbudget wird zunächst aufgeteilt; danach schichtet Adbot nach
-              Erfolg um (Summe bleibt gleich). Deaktiviert Textvarianten
-              (Dynamic Creative).
+              Erfolg um (Summe bleibt gleich). Automatisch kombinierte
+              Textvarianten sind dabei aus.
             </p>
           ) : null}
           {structuralMode === "funnel_split" ? (
             <p className="mt-2 text-xs font-medium text-slate-500">
               Vergleich zweier Zielseiten: eine Kampagne, zwei Anzeigengruppen, je eine
               Anzeige mit eigener Zielseite. Budget wie beim Test mit zwei Anzeigengruppen
-              hälftig, danach Erfolgsumschichtung. Deaktiviert Textvarianten
-              (Dynamic Creative).
+              hälftig, danach Erfolgsumschichtung. Automatisch kombinierte
+              Textvarianten sind dabei aus.
             </p>
           ) : null}
           {structuralMode === "funnel_split" ? (
