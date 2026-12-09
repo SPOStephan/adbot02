@@ -387,9 +387,11 @@ export async function GET(request: Request) {
 
     if (
       !isExtend
+      // Instagram is optional: a Facebook page plus an ad account is a
+      // complete, usable connection. Pages without a linked IG profile (or
+      // where Meta omits the link for system-user tokens) must not block it.
       && (
         !assets.pages.length ||
-        !instagramAccounts.length ||
         !assets.adAccounts.length
       )
     ) {
