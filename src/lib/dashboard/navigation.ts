@@ -5,6 +5,7 @@ import {
   Filter,
   Gift,
   Globe2,
+  History,
   ImageIcon,
   Images,
   ListChecks,
@@ -148,6 +149,12 @@ export function getDashboardNavigation(isAdmin: boolean): DashboardNavItem[] {
       icon: Scale,
       href: "/dashboard/rechtliches",
       match: "/dashboard/rechtliches",
+    },
+    {
+      label: "Konto-Analyse",
+      icon: History,
+      href: "/dashboard/konto-analyse",
+      match: "/dashboard/konto-analyse",
     },
     {
       label: "KI-Training",

@@ -535,6 +535,32 @@ function addTokenProtection(
   };
 }
 
+/**
+ * Read-only GET for admin diagnostics (e.g. Konto-Analyse). Only GET, only
+ * graph.facebook.com, token in the Authorization header plus appsecret_proof.
+ */
+export async function metaGraphReadOnlyGet(input: {
+  path: string;
+  params?: Record<string, string>;
+  accessToken: string;
+  appSecret: string;
+}): Promise<{ body: unknown; usage: MetaUsageSnapshot }> {
+  if (!/^[A-Za-z0-9_/]+$/.test(input.path)) {
+    throw new TypeError("Invalid Meta Graph path");
+  }
+  const url = new URL(
+    `/${META_GRAPH_VERSION}/${input.path.replace(/^\/+/, "")}`,
+    META_GRAPH_ORIGIN,
+  );
+  for (const [key, value] of Object.entries(input.params ?? {})) {
+    url.searchParams.set(key, value);
+  }
+  return fetchMetaJson(
+    url,
+    addTokenProtection(url, input.accessToken, input.appSecret),
+  );
+}
+
 function safeHttpsUrl(value: unknown): string | null {
   const raw = asNonEmptyString(value);
 
