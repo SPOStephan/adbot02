@@ -1,0 +1,346 @@
+import "server-only";
+
+import {
+  activityWindowUnix,
+  buildActivityProbeWindows,
+  buildInsightsProbeRange,
+  normalizeProbeAdAccountId,
+  parseInsightsMonth,
+  parseProbeActivity,
+  summarizeActivityWindows,
+  summarizeInsightsMonths,
+  type ActivityReach,
+  type ActivityWindowResult,
+  type InsightsMonth,
+  type InsightsReach,
+} from "@/lib/meta/account-history-probe-core";
+import { MetaGraphError, metaGraphReadOnlyGet } from "@/lib/meta/client";
+import { decryptAccessToken } from "@/lib/meta/crypto";
+import { getMetaSyncEnv } from "@/lib/meta/env";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+// Read-only probe: only GET requests to Meta, nothing is stored or written.
+
+export class AccountHistoryProbeError extends Error {
+  constructor(
+    readonly code: string,
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = "AccountHistoryProbeError";
+  }
+}
+
+export type ProbeConnection = {
+  platformAccountId: string;
+  accountName: string | null;
+  ownerEmail: string | null;
+  marketingAdAccountId: string | null;
+};
+
+export type ProbeAdAccount = {
+  id: string;
+  name: string | null;
+  accountStatus: number | null;
+  currency: string | null;
+};
+
+const ACTIVITY_FIELDS =
+  "event_time,event_type,translated_event_type,actor_name,application_name,object_type,object_name,extra_data";
+const ACTIVITY_SAMPLE_LIMIT = 25;
+const CAMPAIGN_STATUSES_ALL = [
+  "ACTIVE",
+  "PAUSED",
+  "ARCHIVED",
+  "DELETED",
+  "IN_PROCESS",
+  "WITH_ISSUES",
+  "CAMPAIGN_PAUSED",
+];
+
+function graphErrorText(error: unknown): string {
+  if (error instanceof MetaGraphError) {
+    return [
+      error.code !== null ? `Meta-Fehler ${error.code}` : `HTTP ${error.status}`,
+      error.errorUserMessage ?? error.graphMessage,
+    ]
+      .filter(Boolean)
+      .join(": ");
+  }
+  return error instanceof Error ? error.message : "Unbekannter Fehler";
+}
+
+function todayUtc(now: Date): string {
+  return now.toISOString().slice(0, 10);
+}
+
+export async function listProbeConnections(): Promise<ProbeConnection[]> {
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("platform_accounts")
+    .select("id,user_id,account_name,marketing_meta_ad_account_id")
+    .eq("platform", "meta")
+    .is("revoked_at", null)
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (error) {
+    throw new AccountHistoryProbeError(
+      "connections_unavailable",
+      500,
+      "Meta-Verbindungen konnten nicht geladen werden.",
+    );
+  }
+  const rows = data ?? [];
+  const userIds = [...new Set(rows.map((row) => row.user_id).filter(Boolean))];
+  const emails = new Map<string, string | null>();
+  if (userIds.length > 0) {
+    const { data: users } = await admin
+      .from("users")
+      .select("id,email")
+      .in("id", userIds);
+    for (const user of users ?? []) emails.set(user.id, user.email ?? null);
+  }
+  return rows.map((row) => ({
+    platformAccountId: row.id,
+    accountName: row.account_name ?? null,
+    ownerEmail: emails.get(row.user_id) ?? null,
+    marketingAdAccountId: row.marketing_meta_ad_account_id ?? null,
+  }));
+}
+
+async function loadToken(platformAccountId: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(platformAccountId)) {
+    throw new AccountHistoryProbeError(
+      "invalid_connection",
+      400,
+      "Ungültige Meta-Verbindung.",
+    );
+  }
+  const env = getMetaSyncEnv();
+  const admin = createAdminClient();
+  const { data: account } = await admin
+    .from("platform_accounts")
+    .select("id,access_token_encrypted,token_iv,token_auth_tag")
+    .eq("id", platformAccountId)
+    .eq("platform", "meta")
+    .is("revoked_at", null)
+    .maybeSingle();
+  if (
+    !account?.access_token_encrypted ||
+    !account.token_iv ||
+    !account.token_auth_tag
+  ) {
+    throw new AccountHistoryProbeError(
+      "meta_token_missing",
+      409,
+      "Für diese Verbindung ist kein Meta-Zugang gespeichert.",
+    );
+  }
+  return {
+    appSecret: env.appSecret,
+    accessToken: decryptAccessToken(
+      {
+        ciphertext: account.access_token_encrypted,
+        iv: account.token_iv,
+        authTag: account.token_auth_tag,
+      },
+      env.tokenEncryptionKey,
+    ),
+  };
+}
+
+function dataArray(body: unknown): unknown[] {
+  if (body && typeof body === "object" && Array.isArray((body as { data?: unknown }).data)) {
+    return (body as { data: unknown[] }).data;
+  }
+  return [];
+}
+
+function hasNextPage(body: unknown): boolean {
+  const paging = (body as { paging?: { next?: unknown } } | null)?.paging;
+  return typeof paging?.next === "string";
+}
+
+export async function listProbeAdAccounts(
+  platformAccountId: string,
+): Promise<ProbeAdAccount[]> {
+  const token = await loadToken(platformAccountId);
+  try {
+    const { body } = await metaGraphReadOnlyGet({
+      path: "me/adaccounts",
+      params: { fields: "id,name,account_status,currency", limit: "200" },
+      ...token,
+    });
+    return dataArray(body).flatMap((value) => {
+      const row = (value ?? {}) as Record<string, unknown>;
+      const id = normalizeProbeAdAccountId(row.id);
+      if (!id) return [];
+      return [
+        {
+          id,
+          name: typeof row.name === "string" ? row.name : null,
+          accountStatus:
+            typeof row.account_status === "number" ? row.account_status : null,
+          currency: typeof row.currency === "string" ? row.currency : null,
+        },
+      ];
+    });
+  } catch (error) {
+    throw new AccountHistoryProbeError(
+      "ad_accounts_unavailable",
+      502,
+      `Werbekonten konnten nicht geladen werden (${graphErrorText(error)}).`,
+    );
+  }
+}
+
+export type AccountHistoryProbeResult = {
+  adAccountId: string;
+  probedAt: string;
+  activities: {
+    windows: ActivityWindowResult[];
+    reach: ActivityReach;
+  };
+  insights: {
+    since: string;
+    until: string;
+    ok: boolean;
+    error: string | null;
+    months: InsightsMonth[];
+    reach: InsightsReach;
+  };
+  campaigns: {
+    defaultCount: number | null;
+    allStatusesCount: number | null;
+    error: string | null;
+  };
+};
+
+async function countCampaigns(
+  adAccountId: string,
+  token: { accessToken: string; appSecret: string },
+  statuses: string[] | null,
+): Promise<number | null> {
+  const params: Record<string, string> = {
+    fields: "id",
+    limit: "1",
+    summary: "total_count",
+  };
+  if (statuses) params.effective_status = JSON.stringify(statuses);
+  const { body } = await metaGraphReadOnlyGet({
+    path: `${adAccountId}/campaigns`,
+    params,
+    ...token,
+  });
+  const total = (body as { summary?: { total_count?: unknown } } | null)?.summary
+    ?.total_count;
+  return typeof total === "number" ? total : null;
+}
+
+export async function runAccountHistoryProbe(input: {
+  platformAccountId: string;
+  adAccountId: string;
+  now?: Date;
+}): Promise<AccountHistoryProbeResult> {
+  const adAccountId = normalizeProbeAdAccountId(input.adAccountId);
+  if (!adAccountId) {
+    throw new AccountHistoryProbeError(
+      "invalid_ad_account",
+      400,
+      "Ungültige Werbekonto-ID.",
+    );
+  }
+  const token = await loadToken(input.platformAccountId);
+  const now = input.now ?? new Date();
+  const today = todayUtc(now);
+
+  const windows: ActivityWindowResult[] = [];
+  for (const window of buildActivityProbeWindows(today)) {
+    const unix = activityWindowUnix(window);
+    try {
+      const { body } = await metaGraphReadOnlyGet({
+        path: `${adAccountId}/activities`,
+        params: {
+          fields: ACTIVITY_FIELDS,
+          since: String(unix.since),
+          until: String(unix.until),
+          limit: String(ACTIVITY_SAMPLE_LIMIT),
+        },
+        ...token,
+      });
+      const samples = dataArray(body).flatMap((value) => {
+        const parsed = parseProbeActivity(value);
+        return parsed ? [parsed] : [];
+      });
+      windows.push({
+        ...window,
+        ok: true,
+        count: samples.length,
+        hasMore: hasNextPage(body),
+        error: null,
+        samples,
+      });
+    } catch (error) {
+      windows.push({
+        ...window,
+        ok: false,
+        count: 0,
+        hasMore: false,
+        error: graphErrorText(error),
+        samples: [],
+      });
+    }
+  }
+
+  const range = buildInsightsProbeRange(today);
+  let months: InsightsMonth[] = [];
+  let insightsError: string | null = null;
+  try {
+    const { body } = await metaGraphReadOnlyGet({
+      path: `${adAccountId}/insights`,
+      params: {
+        level: "account",
+        time_increment: "monthly",
+        time_range: JSON.stringify(range),
+        fields: "spend,impressions,clicks",
+        limit: "100",
+      },
+      ...token,
+    });
+    months = dataArray(body).flatMap((value) => {
+      const parsed = parseInsightsMonth(value);
+      return parsed ? [parsed] : [];
+    });
+  } catch (error) {
+    insightsError = graphErrorText(error);
+  }
+
+  let defaultCount: number | null = null;
+  let allStatusesCount: number | null = null;
+  let campaignsError: string | null = null;
+  try {
+    defaultCount = await countCampaigns(adAccountId, token, null);
+    allStatusesCount = await countCampaigns(
+      adAccountId,
+      token,
+      CAMPAIGN_STATUSES_ALL,
+    );
+  } catch (error) {
+    campaignsError = graphErrorText(error);
+  }
+
+  return {
+    adAccountId,
+    probedAt: now.toISOString(),
+    activities: { windows, reach: summarizeActivityWindows(windows) },
+    insights: {
+      ...range,
+      ok: insightsError === null,
+      error: insightsError,
+      months,
+      reach: summarizeInsightsMonths(months),
+    },
+    campaigns: { defaultCount, allStatusesCount, error: campaignsError },
+  };
+}
