@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { describeActivityActor } from "@/lib/meta/account-history-probe-core";
 import type {
   AccountHistoryProbeResult,
   ProbeAdAccount,
@@ -262,7 +263,7 @@ function ProbeResult({ result }: { result: AccountHistoryProbeResult }) {
                       </div>
                       <div className="text-slate-600">
                         {activity.objectType} „{activity.objectName ?? "–"}“ · von{" "}
-                        {activity.actorName ?? activity.applicationName ?? "unbekannt"}
+                        {describeActivityActor(activity)}
                       </div>
                       {activity.extraData ? (
                         <code className="mt-1 block break-all text-xs text-slate-500">

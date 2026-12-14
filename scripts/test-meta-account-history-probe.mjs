@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import {
+  describeActivityActor,
   activityWindowUnix,
   buildActivityProbeWindows,
   buildInsightsProbeRange,
@@ -70,6 +71,15 @@ assert.deepEqual(reach.eventTypes[0], {
   count: 2,
 });
 assert.equal(summarizeActivityWindows([]).deepestMonthsWithData, null);
+
+// Actor labels
+assert.equal(describeActivityActor({ actorName: "von Nicolas Eismann", applicationName: null }), "Nicolas Eismann");
+assert.equal(describeActivityActor({ actorName: "Nicolas Eismann", applicationName: "Adbot" }), "Nicolas Eismann über Adbot");
+assert.equal(describeActivityActor({ actorName: "Meta", applicationName: null }), "Meta (automatisch)");
+assert.equal(describeActivityActor({ actorName: "by Facebook", applicationName: "x" }), "Meta (automatisch)");
+assert.equal(describeActivityActor({ actorName: null, applicationName: "Adbot" }), "über Adbot");
+assert.equal(describeActivityActor({ actorName: "Anna", applicationName: "Anna" }), "Anna");
+assert.equal(describeActivityActor({ actorName: null, applicationName: null }), "unbekannt");
 
 // Insights
 const months = [

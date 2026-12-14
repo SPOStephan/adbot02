@@ -215,3 +215,32 @@ export function summarizeInsightsMonths(
       Math.round(months.reduce((sum, month) => sum + month.spend, 0) * 100) / 100,
   };
 }
+
+/** Meta sometimes returns localized actor names ("von X" / "by X"). */
+function stripActorPrefix(value: string | null): string | null {
+  if (!value) return null;
+  const stripped = value.replace(/^(von|by)\s+/i, "").trim();
+  return stripped || null;
+}
+
+const META_SYSTEM_ACTORS = new Set(["meta", "facebook"]);
+
+/**
+ * Human-readable "who / via which app" for one activity, e.g.
+ * "Nicolas Eismann über Adbot", "Meta (automatisch)".
+ */
+export function describeActivityActor(
+  activity: Pick<ProbeActivity, "actorName" | "applicationName">,
+): string {
+  const who = stripActorPrefix(activity.actorName);
+  const app = stripActorPrefix(activity.applicationName);
+  if (who && META_SYSTEM_ACTORS.has(who.toLowerCase())) {
+    return "Meta (automatisch)";
+  }
+  if (who && app && app.toLowerCase() !== who.toLowerCase()) {
+    return `${who} über ${app}`;
+  }
+  if (who) return who;
+  if (app) return `über ${app}`;
+  return "unbekannt";
+}
