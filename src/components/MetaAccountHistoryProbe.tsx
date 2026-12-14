@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import {
   activityObjectLabel,
   describeActivityActor,
+  humanOnlyWeek,
 } from "@/lib/meta/account-history-probe-core";
 import type {
   AccountChangeTimelineResult,
@@ -388,7 +389,9 @@ function formatWeek(weekStart: string): string {
 }
 
 function ChangeTimeline({ timeline }: { timeline: AccountChangeTimelineResult }) {
-  const totals = timeline.weeks.reduce(
+  const [humansOnly, setHumansOnly] = useState(false);
+  const weeks = humansOnly ? timeline.weeks.map(humanOnlyWeek) : timeline.weeks;
+  const totals = weeks.reduce(
     (sum, week) => ({
       changes: sum.changes + week.changes,
       byPerson: sum.byPerson + week.byPerson,
@@ -398,8 +401,8 @@ function ChangeTimeline({ timeline }: { timeline: AccountChangeTimelineResult })
     }),
     { changes: 0, byPerson: 0, byMeta: 0, billing: 0, spend: 0 },
   );
-  const maxChanges = Math.max(1, ...timeline.weeks.map((week) => week.changes));
-  const maxSpend = Math.max(1, ...timeline.weeks.map((week) => week.spend));
+  const maxChanges = Math.max(1, ...weeks.map((week) => week.changes));
+  const maxSpend = Math.max(1, ...weeks.map((week) => week.spend));
   return (
     <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
       <div>
@@ -408,6 +411,15 @@ function ChangeTimeline({ timeline }: { timeline: AccountChangeTimelineResult })
           Vollständiges Änderungsprotokoll von Meta, {timeline.since} bis {timeline.until}.
           Abbuchungen zählen nicht als Änderung.
         </p>
+        <label className="mt-3 inline-flex cursor-pointer items-center gap-2 text-sm font-semibold text-slate-700">
+          <input
+            type="checkbox"
+            className="size-4"
+            checked={humansOnly}
+            onChange={(event) => setHumansOnly(event.target.checked)}
+          />
+          Nur Änderungen durch Menschen (Meta-Automatik und Abbuchungen ausblenden)
+        </label>
         {timeline.truncated ? (
           <p className="mt-2 text-sm text-amber-700">
             Sehr viele Einträge: Es wurden nur die neuesten geladen.
@@ -438,7 +450,7 @@ function ChangeTimeline({ timeline }: { timeline: AccountChangeTimelineResult })
             </tr>
           </thead>
           <tbody>
-            {timeline.weeks.map((week) => (
+            {weeks.map((week) => (
               <tr key={week.weekStart} className="border-t border-slate-100 align-top">
                 <td className="whitespace-nowrap py-2 pr-3">{formatWeek(week.weekStart)}</td>
                 <td className="py-2 pr-3">

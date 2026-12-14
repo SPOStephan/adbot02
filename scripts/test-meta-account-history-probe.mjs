@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 
 import {
   activityActorKind,
+  humanOnlyWeek,
+  isHumanChange,
   buildWeeklyTimeline,
   isBillingActivity,
   parseDailySpend,
@@ -154,6 +156,18 @@ assert.equal(nov10.activities[0].eventTime, "2026-11-12T17:22:00+0000");
 assert.equal(weeks[2].changes, 0);
 assert.equal(weeks[2].spend, 10); // 2026-11-02 is a Monday
 assert.equal(weeks[3].spend, 0);
+
+// Humans-only filter
+assert.ok(isHumanChange(act("2026-11-11T16:04:00+0000", "Nicolas Eismann")));
+assert.ok(!isHumanChange(act("2026-11-11T16:04:00+0000", "Meta")));
+assert.ok(!isHumanChange(act("2026-11-11T16:04:00+0000", null)));
+const human = humanOnlyWeek(nov10);
+assert.equal(human.changes, 2);
+assert.equal(human.byMeta, 0);
+assert.equal(human.billing, 0);
+assert.equal(human.activities.length, 2);
+assert.equal(human.spend, 150.25);
+assert.deepEqual(human.topTypes, [{ label: "Status der Werbeanzeige aktualisiert", count: 2 }]);
 
 // Read-only guard: the probe module must only use the GET helper.
 const probe = readFileSync(
