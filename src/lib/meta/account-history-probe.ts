@@ -37,6 +37,8 @@ export type ProbeConnection = {
   accountName: string | null;
   ownerEmail: string | null;
   marketingAdAccountId: string | null;
+  /** Only the owner can reconnect Meta for this connection. */
+  ownedByViewer: boolean;
 };
 
 /** Who is looking: customers only see their own connections, admins all. */
@@ -73,6 +75,14 @@ function graphErrorText(error: unknown): string {
   }
   return error instanceof Error ? error.message : "Unbekannter Fehler";
 }
+
+/** Meta 190 = access token expired or revoked: only a fresh login helps. */
+function isTokenExpired(error: unknown): boolean {
+  return error instanceof MetaGraphError && error.code === 190;
+}
+
+const RECONNECT_MESSAGE =
+  "Der Meta-Zugang dieser Verbindung ist abgelaufen. Bitte Meta neu verbinden.";
 
 function todayUtc(now: Date): string {
   return now.toISOString().slice(0, 10);
@@ -113,6 +123,7 @@ export async function listProbeConnections(
     accountName: row.account_name ?? null,
     ownerEmail: emails.get(row.user_id) ?? null,
     marketingAdAccountId: row.marketing_meta_ad_account_id ?? null,
+    ownedByViewer: row.user_id === viewer.userId,
   }));
 }
 
@@ -128,7 +139,9 @@ async function loadToken(platformAccountId: string, viewer: ProbeViewer) {
   const admin = createAdminClient();
   let query = admin
     .from("platform_accounts")
-    .select("id,access_token_encrypted,token_iv,token_auth_tag")
+    .select(
+      "id,access_token_encrypted,token_iv,token_auth_tag,expires_at,data_access_expires_at",
+    )
     .eq("id", platformAccountId)
     .eq("platform", "meta")
     .is("revoked_at", null);
@@ -144,6 +157,16 @@ async function loadToken(platformAccountId: string, viewer: ProbeViewer) {
       "meta_token_missing",
       409,
       "Für diese Verbindung ist kein Meta-Zugang gespeichert.",
+    );
+  }
+  const expired = [account.expires_at, account.data_access_expires_at].some(
+    (value) => typeof value === "string" && Date.parse(value) <= Date.now(),
+  );
+  if (expired) {
+    throw new AccountHistoryProbeError(
+      "meta_reconnect_required",
+      409,
+      RECONNECT_MESSAGE,
     );
   }
   return {
@@ -197,6 +220,13 @@ export async function listProbeAdAccounts(
       ];
     });
   } catch (error) {
+    if (isTokenExpired(error)) {
+      throw new AccountHistoryProbeError(
+        "meta_reconnect_required",
+        409,
+        RECONNECT_MESSAGE,
+      );
+    }
     throw new AccountHistoryProbeError(
       "ad_accounts_unavailable",
       502,

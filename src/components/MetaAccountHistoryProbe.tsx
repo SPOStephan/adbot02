@@ -40,6 +40,7 @@ export function MetaAccountHistoryProbe({ connections }: Props) {
   );
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reconnectRequired, setReconnectRequired] = useState(false);
   const [result, setResult] = useState<AccountHistoryProbeResult | null>(null);
 
   useEffect(() => {
@@ -52,11 +53,13 @@ export function MetaAccountHistoryProbe({ connections }: Props) {
       .then(async (response) => {
         const payload = (await response.json().catch(() => ({}))) as {
           ok?: boolean;
+          code?: string;
           message?: string;
           adAccounts?: ProbeAdAccount[];
         };
         if (cancelled) return;
         if (!response.ok || !payload.ok) {
+          setReconnectRequired(payload.code === "meta_reconnect_required");
           setError(payload.message ?? "Werbekonten konnten nicht geladen werden.");
           return;
         }
@@ -85,6 +88,7 @@ export function MetaAccountHistoryProbe({ connections }: Props) {
     setConnectionId(id);
     setLoadingAccounts(Boolean(id));
     setError(null);
+    setReconnectRequired(false);
     setAdAccounts([]);
     setAdAccountId("");
     setResult(null);
@@ -93,6 +97,7 @@ export function MetaAccountHistoryProbe({ connections }: Props) {
   async function runProbe() {
     setRunning(true);
     setError(null);
+    setReconnectRequired(false);
     setResult(null);
     try {
       const response = await fetch("/api/admin/meta-account-history", {
@@ -103,10 +108,12 @@ export function MetaAccountHistoryProbe({ connections }: Props) {
       });
       const payload = (await response.json().catch(() => ({}))) as {
         ok?: boolean;
+        code?: string;
         message?: string;
         result?: AccountHistoryProbeResult;
       };
       if (!response.ok || !payload.ok || !payload.result) {
+        setReconnectRequired(payload.code === "meta_reconnect_required");
         setError(payload.message ?? "Analyse fehlgeschlagen.");
         return;
       }
@@ -117,6 +124,10 @@ export function MetaAccountHistoryProbe({ connections }: Props) {
       setRunning(false);
     }
   }
+
+  const selectedConnection = connections.find(
+    (connection) => connection.platformAccountId === connectionId,
+  );
 
   if (connections.length === 0) {
     return (
@@ -170,9 +181,26 @@ export function MetaAccountHistoryProbe({ connections }: Props) {
       </div>
 
       {error ? (
-        <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          {error}
-        </p>
+        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          <p>{error}</p>
+          {reconnectRequired ? (
+            selectedConnection?.ownedByViewer ? (
+              <form action="/api/connectors/meta/start" method="post">
+                <button
+                  type="submit"
+                  className="mt-3 rounded-lg bg-red-700 px-4 py-2 text-sm font-bold text-white hover:bg-red-800"
+                >
+                  Meta neu verbinden
+                </button>
+              </form>
+            ) : (
+              <p className="mt-2 text-xs">
+                Neu verbinden kann nur der Inhaber dieser Verbindung, angemeldet mit
+                seinem eigenen Adbot-Zugang.
+              </p>
+            )
+          ) : null}
+        </div>
       ) : null}
 
       {result ? <ProbeResult result={result} /> : null}
