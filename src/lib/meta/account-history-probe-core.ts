@@ -398,3 +398,32 @@ export function buildWeeklyTimeline(input: {
     }))
     .sort((a, b) => b.weekStart.localeCompare(a.weekStart));
 }
+
+/** Only changes a human made (no Meta automation, no billing). */
+export function isHumanChange(
+  activity: Pick<ProbeActivity, "actorName" | "applicationName" | "eventType" | "extraData">,
+): boolean {
+  return activityActorKind(activity) === "person" && !isBillingActivity(activity);
+}
+
+/** Week view restricted to human changes; spend stays unchanged. */
+export function humanOnlyWeek(week: TimelineWeek): TimelineWeek {
+  const activities = week.activities.filter(isHumanChange);
+  const types = new Map<string, number>();
+  for (const activity of activities) {
+    const label = activity.translatedEventType ?? activity.eventType ?? "Sonstiges";
+    types.set(label, (types.get(label) ?? 0) + 1);
+  }
+  return {
+    ...week,
+    changes: activities.length,
+    byMeta: 0,
+    billing: 0,
+    byPerson: activities.length,
+    topTypes: [...types.entries()]
+      .map(([label, count]) => ({ label, count }))
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
+      .slice(0, 3),
+    activities,
+  };
+}
