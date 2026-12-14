@@ -94,4 +94,12 @@ const probe = readFileSync(
 assert.ok(!/method:\s*"(POST|DELETE)"/.test(probe), "probe must not write to Meta");
 assert.ok(!/\.(insert|update|upsert|delete)\(/.test(probe), "probe must not write to the DB");
 
+// Customers only reach their own connections; admins all.
+assert.match(probe, /if \(!viewer\.isAdmin\) query = query\.eq\("user_id", viewer\.userId\)/);
+assert.equal(
+  (probe.match(/if \(!viewer\.isAdmin\) query = query\.eq\("user_id", viewer\.userId\)/g) ?? []).length,
+  2,
+  "connection list and token load must both be scoped to the viewer",
+);
+
 console.log("meta account history probe tests passed");

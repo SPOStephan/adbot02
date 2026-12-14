@@ -5,6 +5,7 @@ import {
   AccountHistoryProbeError,
   listProbeAdAccounts,
   runAccountHistoryProbe,
+  type ProbeViewer,
 } from "@/lib/meta/account-history-probe";
 import {
   isDashboardSameOriginReadRequest,
@@ -12,7 +13,8 @@ import {
 } from "@/lib/meta/customer-control-route";
 import { createClient } from "@/lib/supabase/server";
 
-// Admin-only, read-only Meta probe (Konto-Analyse). Never writes to Meta or DB.
+// Read-only Meta probe (Konto-Analyse). Customers see only their own
+// connections, site admins all. Never writes to Meta or DB.
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,23 +29,25 @@ function json(body: Record<string, unknown>, status = 200) {
   return NextResponse.json(body, { status, headers: NO_STORE });
 }
 
-async function requireAdmin(request: NextRequest, mode: "read" | "write") {
+async function requireViewer(
+  request: NextRequest,
+  mode: "read" | "write",
+): Promise<{ denied: NextResponse } | { viewer: ProbeViewer }> {
   const sameOrigin =
     mode === "read"
       ? isDashboardSameOriginReadRequest(request)
       : isDashboardSameOriginRequest(request);
   if (!sameOrigin) {
-    return json({ ok: false, message: "Ungültige Herkunft." }, 403);
+    return { denied: json({ ok: false, message: "Ungültige Herkunft." }, 403) };
   }
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return json({ ok: false, message: "Nicht angemeldet." }, 401);
-  if (!(await isSiteAdmin(user.id))) {
-    return json({ ok: false, message: "Nur für Admins." }, 403);
+  if (!user) {
+    return { denied: json({ ok: false, message: "Nicht angemeldet." }, 401) };
   }
-  return null;
+  return { viewer: { userId: user.id, isAdmin: await isSiteAdmin(user.id) } };
 }
 
 function errorResponse(error: unknown) {
@@ -59,11 +63,11 @@ function errorResponse(error: unknown) {
 /** GET ?platformAccountId=… → Werbekonten, auf die diese Verbindung Zugriff hat. */
 export async function GET(request: NextRequest) {
   try {
-    const denied = await requireAdmin(request, "read");
-    if (denied) return denied;
+    const auth = await requireViewer(request, "read");
+    if ("denied" in auth) return auth.denied;
     const platformAccountId =
       request.nextUrl.searchParams.get("platformAccountId") ?? "";
-    const adAccounts = await listProbeAdAccounts(platformAccountId);
+    const adAccounts = await listProbeAdAccounts(platformAccountId, auth.viewer);
     return json({ ok: true, adAccounts });
   } catch (error) {
     return errorResponse(error);
@@ -73,12 +77,13 @@ export async function GET(request: NextRequest) {
 /** POST { platformAccountId, adAccountId } → Reichweite von Protokoll und Insights. */
 export async function POST(request: NextRequest) {
   try {
-    const denied = await requireAdmin(request, "write");
-    if (denied) return denied;
+    const auth = await requireViewer(request, "write");
+    if ("denied" in auth) return auth.denied;
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const result = await runAccountHistoryProbe({
       platformAccountId: String(body.platformAccountId ?? ""),
       adAccountId: String(body.adAccountId ?? ""),
+      viewer: auth.viewer,
     });
     return json({ ok: true, result });
   } catch (error) {

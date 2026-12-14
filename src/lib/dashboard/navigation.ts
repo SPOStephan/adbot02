@@ -65,6 +65,12 @@ export function getDashboardNavigation(isAdmin: boolean): DashboardNavItem[] {
       match: "/dashboard/chatgpt-ads",
     },
     {
+      label: "Konto-Analyse",
+      icon: History,
+      href: "/dashboard/konto-analyse",
+      match: "/dashboard/konto-analyse",
+    },
+    {
       label: "Beiträge",
       icon: Camera,
       href: "/dashboard/beitraege",
@@ -149,12 +155,6 @@ export function getDashboardNavigation(isAdmin: boolean): DashboardNavItem[] {
       icon: Scale,
       href: "/dashboard/rechtliches",
       match: "/dashboard/rechtliches",
-    },
-    {
-      label: "Konto-Analyse",
-      icon: History,
-      href: "/dashboard/konto-analyse",
-      match: "/dashboard/konto-analyse",
     },
     {
       label: "KI-Training",
