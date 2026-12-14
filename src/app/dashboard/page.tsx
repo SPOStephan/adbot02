@@ -182,28 +182,59 @@ async function OverviewBodyInner({
     },
   ] as const;
 
+  // Last marketing sync may have succeeded long before the token expired:
+  // never show "Live" while Meta access needs a fresh login.
+  const metaReconnectRequired = metaAccount?.sync_status === "reconnect_required";
+
   return (
     <>
       {isAdmin ? <MetaConnectFailuresAdminCard /> : null}
+      {metaReconnectRequired ? (
+        <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-bold text-red-950">
+              Die Meta-Verbindung ist abgelaufen.
+            </p>
+            <p className="mt-1 text-xs leading-5 text-red-800">
+              Adbot kann gerade keine neuen Daten von Meta abrufen. Die Zahlen unten
+              zeigen den letzten Stand.
+            </p>
+          </div>
+          <form action="/api/connectors/meta/start" method="post">
+            <button
+              type="submit"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-red-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-800"
+            >
+              Meta neu verbinden
+            </button>
+          </form>
+        </div>
+      ) : null}
       <div className="mt-5 flex flex-col justify-between gap-4 md:flex-row md:items-center">
         <div className="flex flex-wrap items-center gap-2">
           <span
             className={`rounded-full px-3 py-1 text-xs font-bold ${
-              metaAccount?.marketing_sync_status === "success"
+              metaReconnectRequired
+                ? "bg-red-100 text-red-800"
+                : metaAccount?.marketing_sync_status === "success"
                 ? "bg-emerald-100 text-emerald-800"
                 : platformAccountReadFailed
                   ? "bg-amber-100 text-amber-900"
                   : "bg-blue-100 text-blue-800"
             }`}
           >
-            {metaAccount?.marketing_sync_status === "success"
+            {metaReconnectRequired
+              ? "Meta-Verbindung abgelaufen"
+              : metaAccount?.marketing_sync_status === "success"
               ? "Meta Live"
               : platformAccountReadFailed
                 ? "Live-Daten konnten nicht geladen werden"
                 : "Live-Daten noch nicht verfügbar"}
           </span>
           <span className="text-xs text-slate-400">
-            {platformAccountReadFailed
+            {metaReconnectRequired
+              ? `Letzter Datenstand ${formatDateTime(metaAccount?.marketing_last_success_at)}`
+              : platformAccountReadFailed
               ? "Bestehende Verbindung bleibt unverändert"
               : hasConnectedPlatform
                 ? `Datenstand ${formatDateTime(metaAccount?.marketing_last_success_at)}`
@@ -288,8 +319,14 @@ async function OverviewBodyInner({
               <span className={`grid size-10 place-items-center rounded-xl ${color}`}>
                 <Icon className="size-5" />
               </span>
-              <span className="rounded-full bg-blue-50 px-2 py-1 text-xs font-bold text-blue-700">
-                Meta Live
+              <span
+                className={`rounded-full px-2 py-1 text-xs font-bold ${
+                  metaReconnectRequired
+                    ? "bg-red-50 text-red-700"
+                    : "bg-blue-50 text-blue-700"
+                }`}
+              >
+                {metaReconnectRequired ? "Veraltet" : "Meta Live"}
               </span>
             </div>
             <p className="mt-5 text-sm font-medium text-slate-500">{label}</p>
