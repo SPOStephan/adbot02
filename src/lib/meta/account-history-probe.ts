@@ -54,11 +54,12 @@ export type ProbeAdAccount = {
 const ACTIVITY_FIELDS =
   "event_time,event_type,translated_event_type,actor_name,application_name,object_type,object_name,extra_data";
 const ACTIVITY_SAMPLE_LIMIT = 25;
+// DELETED is rejected by Graph on /campaigns ("keine Anfragen nach gelöschten
+// Objekten", code 100), so "all" means everything except deleted.
 const CAMPAIGN_STATUSES_ALL = [
   "ACTIVE",
   "PAUSED",
   "ARCHIVED",
-  "DELETED",
   "IN_PROCESS",
   "WITH_ISSUES",
   "CAMPAIGN_PAUSED",

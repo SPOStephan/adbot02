@@ -244,3 +244,21 @@ export function describeActivityActor(
   if (app) return `über ${app}`;
   return "unbekannt";
 }
+
+/**
+ * Meta's activity log still uses the legacy object names:
+ * CAMPAIGN_GROUP = Kampagne, CAMPAIGN = Anzeigengruppe, ADGROUP = Anzeige.
+ */
+const ACTIVITY_OBJECT_LABELS: Record<string, string> = {
+  ACCOUNT: "Werbekonto",
+  CAMPAIGN_GROUP: "Kampagne",
+  CAMPAIGN: "Anzeigengruppe",
+  ADGROUP: "Anzeige",
+  AD: "Anzeige",
+  CUSTOM_AUDIENCE: "Zielgruppe",
+};
+
+export function activityObjectLabel(objectType: string | null): string {
+  if (!objectType) return "Objekt";
+  return ACTIVITY_OBJECT_LABELS[objectType.toUpperCase()] ?? objectType;
+}

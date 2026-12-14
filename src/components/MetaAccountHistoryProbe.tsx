@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from "react";
 
-import { describeActivityActor } from "@/lib/meta/account-history-probe-core";
+import {
+  activityObjectLabel,
+  describeActivityActor,
+} from "@/lib/meta/account-history-probe-core";
 import type {
   AccountHistoryProbeResult,
   ProbeAdAccount,
@@ -234,7 +237,7 @@ function ProbeResult({ result }: { result: AccountHistoryProbeResult }) {
           }
           hint={
             campaigns.error ??
-            `davon ohne Archiv/Gelöscht sichtbar: ${campaigns.defaultCount ?? "–"}`
+            `inkl. archivierter, ohne gelöschte · im Standardabruf sichtbar: ${campaigns.defaultCount ?? "–"}`
           }
         />
       </section>
@@ -262,7 +265,7 @@ function ProbeResult({ result }: { result: AccountHistoryProbeResult }) {
                         {activity.translatedEventType ?? activity.eventType}
                       </div>
                       <div className="text-slate-600">
-                        {activity.objectType} „{activity.objectName ?? "–"}“ · von{" "}
+                        {activityObjectLabel(activity.objectType)} „{activity.objectName ?? "–"}“ · von{" "}
                         {describeActivityActor(activity)}
                       </div>
                       {activity.extraData ? (

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import {
+  activityObjectLabel,
   describeActivityActor,
   activityWindowUnix,
   buildActivityProbeWindows,
@@ -81,6 +82,12 @@ assert.equal(describeActivityActor({ actorName: null, applicationName: "Adbot" }
 assert.equal(describeActivityActor({ actorName: "Anna", applicationName: "Anna" }), "Anna");
 assert.equal(describeActivityActor({ actorName: null, applicationName: null }), "unbekannt");
 
+assert.equal(activityObjectLabel("ADGROUP"), "Anzeige");
+assert.equal(activityObjectLabel("CAMPAIGN"), "Anzeigengruppe");
+assert.equal(activityObjectLabel("CAMPAIGN_GROUP"), "Kampagne");
+assert.equal(activityObjectLabel(null), "Objekt");
+assert.equal(activityObjectLabel("PIXEL"), "PIXEL");
+
 // Insights
 const months = [
   { date_start: "2025-01-01", spend: "0", impressions: "0", clicks: "0" },
@@ -102,6 +109,7 @@ const probe = readFileSync(
   "utf8",
 );
 assert.ok(!/method:\s*"(POST|DELETE)"/.test(probe), "probe must not write to Meta");
+assert.ok(!probe.includes('"DELETED"'), "Graph rejects DELETED on /campaigns");
 assert.ok(!/\.(insert|update|upsert|delete)\(/.test(probe), "probe must not write to the DB");
 
 // Customers only reach their own connections; admins all.
