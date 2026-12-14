@@ -39,6 +39,9 @@ export type ProbeConnection = {
   marketingAdAccountId: string | null;
 };
 
+/** Who is looking: customers only see their own connections, admins all. */
+export type ProbeViewer = { userId: string; isAdmin: boolean };
+
 export type ProbeAdAccount = {
   id: string;
   name: string | null;
@@ -75,13 +78,17 @@ function todayUtc(now: Date): string {
   return now.toISOString().slice(0, 10);
 }
 
-export async function listProbeConnections(): Promise<ProbeConnection[]> {
+export async function listProbeConnections(
+  viewer: ProbeViewer,
+): Promise<ProbeConnection[]> {
   const admin = createAdminClient();
-  const { data, error } = await admin
+  let query = admin
     .from("platform_accounts")
     .select("id,user_id,account_name,marketing_meta_ad_account_id")
     .eq("platform", "meta")
-    .is("revoked_at", null)
+    .is("revoked_at", null);
+  if (!viewer.isAdmin) query = query.eq("user_id", viewer.userId);
+  const { data, error } = await query
     .order("created_at", { ascending: false })
     .limit(200);
   if (error) {
@@ -109,7 +116,7 @@ export async function listProbeConnections(): Promise<ProbeConnection[]> {
   }));
 }
 
-async function loadToken(platformAccountId: string) {
+async function loadToken(platformAccountId: string, viewer: ProbeViewer) {
   if (!/^[0-9a-f-]{36}$/i.test(platformAccountId)) {
     throw new AccountHistoryProbeError(
       "invalid_connection",
@@ -119,13 +126,15 @@ async function loadToken(platformAccountId: string) {
   }
   const env = getMetaSyncEnv();
   const admin = createAdminClient();
-  const { data: account } = await admin
+  let query = admin
     .from("platform_accounts")
     .select("id,access_token_encrypted,token_iv,token_auth_tag")
     .eq("id", platformAccountId)
     .eq("platform", "meta")
-    .is("revoked_at", null)
-    .maybeSingle();
+    .is("revoked_at", null);
+  // Customers may only use their own Meta connection.
+  if (!viewer.isAdmin) query = query.eq("user_id", viewer.userId);
+  const { data: account } = await query.maybeSingle();
   if (
     !account?.access_token_encrypted ||
     !account.token_iv ||
@@ -164,8 +173,9 @@ function hasNextPage(body: unknown): boolean {
 
 export async function listProbeAdAccounts(
   platformAccountId: string,
+  viewer: ProbeViewer,
 ): Promise<ProbeAdAccount[]> {
-  const token = await loadToken(platformAccountId);
+  const token = await loadToken(platformAccountId, viewer);
   try {
     const { body } = await metaGraphReadOnlyGet({
       path: "me/adaccounts",
@@ -241,6 +251,7 @@ async function countCampaigns(
 export async function runAccountHistoryProbe(input: {
   platformAccountId: string;
   adAccountId: string;
+  viewer: ProbeViewer;
   now?: Date;
 }): Promise<AccountHistoryProbeResult> {
   const adAccountId = normalizeProbeAdAccountId(input.adAccountId);
@@ -251,7 +262,7 @@ export async function runAccountHistoryProbe(input: {
       "Ungültige Werbekonto-ID.",
     );
   }
-  const token = await loadToken(input.platformAccountId);
+  const token = await loadToken(input.platformAccountId, input.viewer);
   const now = input.now ?? new Date();
   const today = todayUtc(now);
 

@@ -21,14 +21,12 @@ export default async function KontoAnalysePage() {
   if (!user) {
     redirect("/login?next=/dashboard/konto-analyse");
   }
-  if (!(await isSiteAdmin(user.id))) {
-    redirect("/dashboard");
-  }
+  const isAdmin = await isSiteAdmin(user.id);
 
   let connections: ProbeConnection[] = [];
   let loadError: string | null = null;
   try {
-    connections = await listProbeConnections();
+    connections = await listProbeConnections({ userId: user.id, isAdmin });
   } catch (error) {
     loadError =
       error instanceof Error ? error.message : "Verbindungen nicht verfügbar.";
@@ -37,10 +35,7 @@ export default async function KontoAnalysePage() {
   return (
     <>
       <div>
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-600">
-          Admin
-        </p>
-        <h1 className="mt-2 text-3xl font-extrabold tracking-tight">
+        <h1 className=" text-3xl font-extrabold tracking-tight">
           Konto-Analyse
         </h1>
         <p className="mt-2 max-w-3xl text-slate-500">
