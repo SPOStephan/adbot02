@@ -4,6 +4,7 @@ import { isSiteAdmin } from "@/lib/auth/site-admin";
 import {
   AccountHistoryProbeError,
   listProbeAdAccounts,
+  runAccountChangeTimeline,
   runAccountHistoryProbe,
   type ProbeViewer,
 } from "@/lib/meta/account-history-probe";
@@ -80,6 +81,15 @@ export async function POST(request: NextRequest) {
     const auth = await requireViewer(request, "write");
     if ("denied" in auth) return auth.denied;
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    if (body.action === "timeline") {
+      const timeline = await runAccountChangeTimeline({
+        platformAccountId: String(body.platformAccountId ?? ""),
+        adAccountId: String(body.adAccountId ?? ""),
+        viewer: auth.viewer,
+        months: Number(body.months) || undefined,
+      });
+      return json({ ok: true, timeline });
+    }
     const result = await runAccountHistoryProbe({
       platformAccountId: String(body.platformAccountId ?? ""),
       adAccountId: String(body.adAccountId ?? ""),

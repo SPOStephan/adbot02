@@ -7,6 +7,7 @@ import {
   describeActivityActor,
 } from "@/lib/meta/account-history-probe-core";
 import type {
+  AccountChangeTimelineResult,
   AccountHistoryProbeResult,
   ProbeAdAccount,
   ProbeConnection,
@@ -46,6 +47,8 @@ export function MetaAccountHistoryProbe({ connections }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [reconnectRequired, setReconnectRequired] = useState(false);
   const [result, setResult] = useState<AccountHistoryProbeResult | null>(null);
+  const [timeline, setTimeline] = useState<AccountChangeTimelineResult | null>(null);
+  const [loadingTimeline, setLoadingTimeline] = useState(false);
 
   useEffect(() => {
     if (!connectionId) return;
@@ -96,6 +99,7 @@ export function MetaAccountHistoryProbe({ connections }: Props) {
     setAdAccounts([]);
     setAdAccountId("");
     setResult(null);
+    setTimeline(null);
   }
 
   async function runProbe() {
@@ -132,6 +136,42 @@ export function MetaAccountHistoryProbe({ connections }: Props) {
   const selectedConnection = connections.find(
     (connection) => connection.platformAccountId === connectionId,
   );
+
+  async function loadTimeline() {
+    setLoadingTimeline(true);
+    setError(null);
+    setReconnectRequired(false);
+    setTimeline(null);
+    try {
+      const response = await fetch("/api/admin/meta-account-history", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "timeline",
+          platformAccountId: connectionId,
+          adAccountId,
+          months: 6,
+        }),
+      });
+      const payload = (await response.json().catch(() => ({}))) as {
+        ok?: boolean;
+        code?: string;
+        message?: string;
+        timeline?: AccountChangeTimelineResult;
+      };
+      if (!response.ok || !payload.ok || !payload.timeline) {
+        setReconnectRequired(payload.code === "meta_reconnect_required");
+        setError(payload.message ?? "Protokoll konnte nicht geladen werden.");
+        return;
+      }
+      setTimeline(payload.timeline);
+    } catch {
+      setError("Protokoll konnte nicht geladen werden.");
+    } finally {
+      setLoadingTimeline(false);
+    }
+  }
 
   if (connections.length === 0) {
     return (
@@ -174,14 +214,24 @@ export function MetaAccountHistoryProbe({ connections }: Props) {
             ))}
           </select>
         </label>
-        <button
-          type="button"
-          className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
-          disabled={running || !adAccountId}
-          onClick={runProbe}
-        >
-          {running ? "Prüft … (bis 1 Min.)" : "Analyse starten"}
-        </button>
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+            disabled={loadingTimeline || running || !adAccountId}
+            onClick={loadTimeline}
+          >
+            {loadingTimeline ? "Lädt … (bis 2 Min.)" : "Änderungen der letzten 6 Monate"}
+          </button>
+          <button
+            type="button"
+            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50"
+            disabled={running || loadingTimeline || !adAccountId}
+            onClick={runProbe}
+          >
+            {running ? "Prüft …" : "Reichweite prüfen (Stichprobe)"}
+          </button>
+        </div>
       </div>
 
       {error ? (
@@ -207,6 +257,7 @@ export function MetaAccountHistoryProbe({ connections }: Props) {
         </div>
       ) : null}
 
+      {timeline ? <ChangeTimeline timeline={timeline} /> : null}
       {result ? <ProbeResult result={result} /> : null}
     </div>
   );
@@ -325,6 +376,128 @@ function ProbeResult({ result }: { result: AccountHistoryProbeResult }) {
         )}
       </section>
     </div>
+  );
+}
+
+function formatWeek(weekStart: string): string {
+  const start = new Date(`${weekStart}T00:00:00.000Z`);
+  const end = new Date(start.getTime() + 6 * 86_400_000);
+  const fmt = (date: Date) =>
+    date.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
+  return `${fmt(start)}–${fmt(end)}.${String(end.getUTCFullYear()).slice(2)}`;
+}
+
+function ChangeTimeline({ timeline }: { timeline: AccountChangeTimelineResult }) {
+  const totals = timeline.weeks.reduce(
+    (sum, week) => ({
+      changes: sum.changes + week.changes,
+      byPerson: sum.byPerson + week.byPerson,
+      byMeta: sum.byMeta + week.byMeta,
+      billing: sum.billing + week.billing,
+      spend: sum.spend + week.spend,
+    }),
+    { changes: 0, byPerson: 0, byMeta: 0, billing: 0, spend: 0 },
+  );
+  const maxChanges = Math.max(1, ...timeline.weeks.map((week) => week.changes));
+  const maxSpend = Math.max(1, ...timeline.weeks.map((week) => week.spend));
+  return (
+    <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+      <div>
+        <h2 className="text-lg font-bold">Alle Änderungen pro Woche</h2>
+        <p className="mt-1 text-sm text-slate-500">
+          Vollständiges Änderungsprotokoll von Meta, {timeline.since} bis {timeline.until}.
+          Abbuchungen zählen nicht als Änderung.
+        </p>
+        {timeline.truncated ? (
+          <p className="mt-2 text-sm text-amber-700">
+            Sehr viele Einträge: Es wurden nur die neuesten geladen.
+          </p>
+        ) : null}
+        {timeline.activitiesError ? (
+          <p className="mt-2 text-sm text-red-700">Protokoll: {timeline.activitiesError}</p>
+        ) : null}
+        {timeline.spendError ? (
+          <p className="mt-2 text-sm text-red-700">Ausgaben: {timeline.spendError}</p>
+        ) : null}
+      </div>
+      <div className="grid gap-3 md:grid-cols-4">
+        <Stat title="Änderungen" value={String(totals.changes)} hint={`${timeline.totalActivities} Einträge inkl. Abbuchungen`} />
+        <Stat title="durch Personen" value={String(totals.byPerson)} hint="im Werbeanzeigenmanager oder über Apps" />
+        <Stat title="Meta automatisch" value={String(totals.byMeta)} hint="Prüfung, Zeitplan, Optimierung" />
+        <Stat title="Ausgaben" value={totals.spend.toLocaleString("de-DE", { maximumFractionDigits: 0 })} hint={`${totals.billing} Abbuchungen im Zeitraum`} />
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[720px] text-left text-sm">
+          <thead className="text-slate-500">
+            <tr>
+              <th className="py-2">Woche</th>
+              <th className="py-2">Änderungen</th>
+              <th className="py-2">Wer</th>
+              <th className="py-2">Was vor allem</th>
+              <th className="py-2">Ausgaben</th>
+            </tr>
+          </thead>
+          <tbody>
+            {timeline.weeks.map((week) => (
+              <tr key={week.weekStart} className="border-t border-slate-100 align-top">
+                <td className="whitespace-nowrap py-2 pr-3">{formatWeek(week.weekStart)}</td>
+                <td className="py-2 pr-3">
+                  <div className="flex items-center gap-2">
+                    <span className="w-8 text-right font-semibold">{week.changes}</span>
+                    <span
+                      className="h-2 rounded bg-blue-500"
+                      style={{ width: `${Math.round((week.changes / maxChanges) * 120)}px` }}
+                    />
+                  </div>
+                </td>
+                <td className="py-2 pr-3 text-slate-600">
+                  {[
+                    ...week.people.map((person) => `${person.name} (${person.count})`),
+                    week.byMeta > 0 ? `Meta automatisch (${week.byMeta})` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(", ") || "–"}
+                </td>
+                <td className="py-2 pr-3 text-slate-600">
+                  {week.topTypes.map((type) => `${type.label} (${type.count})`).join(", ") || "–"}
+                  {week.activities.length > 0 ? (
+                    <details className="mt-1">
+                      <summary className="cursor-pointer text-xs text-blue-700">
+                        {week.activities.length} Einträge anzeigen
+                      </summary>
+                      <ul className="mt-2 space-y-1 text-xs">
+                        {week.activities.map((activity, index) => (
+                          <li key={index} className="rounded bg-slate-50 p-2">
+                            <span className="font-semibold">
+                              {formatDateTime(activity.eventTime)} ·{" "}
+                              {activity.translatedEventType ?? activity.eventType}
+                            </span>
+                            <br />
+                            {activityObjectLabel(activity.objectType)} „{activity.objectName ?? "–"}“ · von{" "}
+                            {describeActivityActor(activity)}
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  ) : null}
+                </td>
+                <td className="py-2">
+                  <div className="flex items-center gap-2">
+                    <span className="w-16 text-right">
+                      {week.spend.toLocaleString("de-DE", { maximumFractionDigits: 0 })}
+                    </span>
+                    <span
+                      className="h-2 rounded bg-emerald-500"
+                      style={{ width: `${Math.round((week.spend / maxSpend) * 100)}px` }}
+                    />
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }
 
