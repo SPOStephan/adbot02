@@ -215,3 +215,186 @@ export function summarizeInsightsMonths(
       Math.round(months.reduce((sum, month) => sum + month.spend, 0) * 100) / 100,
   };
 }
+
+/** Meta sometimes returns localized actor names ("von X" / "by X"). */
+function stripActorPrefix(value: string | null): string | null {
+  if (!value) return null;
+  const stripped = value.replace(/^(von|by)\s+/i, "").trim();
+  return stripped || null;
+}
+
+const META_SYSTEM_ACTORS = new Set(["meta", "facebook"]);
+
+/**
+ * Human-readable "who / via which app" for one activity, e.g.
+ * "Nicolas Eismann über Adbot", "Meta (automatisch)".
+ */
+export function describeActivityActor(
+  activity: Pick<ProbeActivity, "actorName" | "applicationName">,
+): string {
+  const who = stripActorPrefix(activity.actorName);
+  const app = stripActorPrefix(activity.applicationName);
+  if (who && META_SYSTEM_ACTORS.has(who.toLowerCase())) {
+    return "Meta (automatisch)";
+  }
+  if (who && app && app.toLowerCase() !== who.toLowerCase()) {
+    return `${who} über ${app}`;
+  }
+  if (who) return who;
+  if (app) return `über ${app}`;
+  return "unbekannt";
+}
+
+/**
+ * Meta's activity log still uses the legacy object names:
+ * CAMPAIGN_GROUP = Kampagne, CAMPAIGN = Anzeigengruppe, ADGROUP = Anzeige.
+ */
+const ACTIVITY_OBJECT_LABELS: Record<string, string> = {
+  ACCOUNT: "Werbekonto",
+  CAMPAIGN_GROUP: "Kampagne",
+  CAMPAIGN: "Anzeigengruppe",
+  ADGROUP: "Anzeige",
+  AD: "Anzeige",
+  CUSTOM_AUDIENCE: "Zielgruppe",
+};
+
+export function activityObjectLabel(objectType: string | null): string {
+  if (!objectType) return "Objekt";
+  return ACTIVITY_OBJECT_LABELS[objectType.toUpperCase()] ?? objectType;
+}
+
+// ---------------------------------------------------------------------------
+// Full change timeline (all activities of the last N months, per week)
+
+export const TIMELINE_DEFAULT_MONTHS = 6;
+
+export type ActorKind = "meta" | "person" | "unknown";
+
+export function activityActorKind(
+  activity: Pick<ProbeActivity, "actorName" | "applicationName">,
+): ActorKind {
+  const who = stripActorPrefix(activity.actorName);
+  if (who && META_SYSTEM_ACTORS.has(who.toLowerCase())) return "meta";
+  if (who) return "person";
+  return "unknown";
+}
+
+/** Payments / billing are bookkeeping, not campaign changes. */
+export function isBillingActivity(
+  activity: Pick<ProbeActivity, "eventType" | "extraData">,
+): boolean {
+  if (activity.eventType && /bill|charge|payment|funding|invoice/i.test(activity.eventType)) {
+    return true;
+  }
+  return Boolean(activity.extraData && /"type"\s*:\s*"payment_amount"/.test(activity.extraData));
+}
+
+/** Monday (UTC) of the week containing the given ISO date or date-time. */
+export function weekStartUtc(value: string): string | null {
+  const date = new Date(value.length === 10 ? `${value}T00:00:00.000Z` : value);
+  if (Number.isNaN(date.getTime())) return null;
+  const day = date.getUTCDay();
+  const diff = (day + 6) % 7;
+  const monday = new Date(
+    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() - diff),
+  );
+  return toIsoDate(monday);
+}
+
+export type DailySpend = { date: string; spend: number };
+
+export function parseDailySpend(value: unknown): DailySpend | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const row = value as Record<string, unknown>;
+  const date = text(row.date_start, 10);
+  if (!date || !ISO_DATE.test(date)) return null;
+  return { date, spend: num(row.spend) };
+}
+
+export type TimelineWeek = {
+  weekStart: string;
+  changes: number;
+  byPerson: number;
+  byMeta: number;
+  billing: number;
+  spend: number;
+  people: Array<{ name: string; count: number }>;
+  topTypes: Array<{ label: string; count: number }>;
+  activities: ProbeActivity[];
+};
+
+export function buildWeeklyTimeline(input: {
+  since: string;
+  until: string;
+  activities: ReadonlyArray<ProbeActivity>;
+  dailySpend: ReadonlyArray<DailySpend>;
+}): TimelineWeek[] {
+  const weeks = new Map<string, TimelineWeek>();
+  const first = weekStartUtc(input.since);
+  const last = weekStartUtc(input.until);
+  if (!first || !last) return [];
+  for (let week = first; week <= last; week = addUtcDays(week, 7)) {
+    weeks.set(week, {
+      weekStart: week,
+      changes: 0,
+      byPerson: 0,
+      byMeta: 0,
+      billing: 0,
+      spend: 0,
+      people: [],
+      topTypes: [],
+      activities: [],
+    });
+  }
+
+  const people = new Map<string, Map<string, number>>();
+  const types = new Map<string, Map<string, number>>();
+  const bump = (map: Map<string, Map<string, number>>, week: string, key: string) => {
+    const inner = map.get(week) ?? new Map<string, number>();
+    inner.set(key, (inner.get(key) ?? 0) + 1);
+    map.set(week, inner);
+  };
+
+  for (const activity of input.activities) {
+    const week = activity.eventTime ? weekStartUtc(activity.eventTime) : null;
+    const entry = week ? weeks.get(week) : undefined;
+    if (!week || !entry) continue;
+    entry.activities.push(activity);
+    if (isBillingActivity(activity)) {
+      entry.billing += 1;
+      continue;
+    }
+    entry.changes += 1;
+    const kind = activityActorKind(activity);
+    if (kind === "meta") entry.byMeta += 1;
+    if (kind === "person") {
+      entry.byPerson += 1;
+      bump(people, week, stripActorPrefix(activity.actorName) ?? "unbekannt");
+    }
+    bump(types, week, activity.translatedEventType ?? activity.eventType ?? "Sonstiges");
+  }
+
+  for (const day of input.dailySpend) {
+    const week = weekStartUtc(day.date);
+    const entry = week ? weeks.get(week) : undefined;
+    if (entry) entry.spend = Math.round((entry.spend + day.spend) * 100) / 100;
+  }
+
+  const ranked = (map: Map<string, number> | undefined) =>
+    [...(map ?? new Map<string, number>()).entries()]
+      .map(([key, count]) => ({ key, count }))
+      .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
+
+  return [...weeks.values()]
+    .map((week) => ({
+      ...week,
+      people: ranked(people.get(week.weekStart)).map(({ key, count }) => ({ name: key, count })),
+      topTypes: ranked(types.get(week.weekStart))
+        .slice(0, 3)
+        .map(({ key, count }) => ({ label: key, count })),
+      activities: [...week.activities].sort((a, b) =>
+        (b.eventTime ?? "").localeCompare(a.eventTime ?? ""),
+      ),
+    }))
+    .sort((a, b) => b.weekStart.localeCompare(a.weekStart));
+}

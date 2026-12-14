@@ -2,7 +2,15 @@ import "server-only";
 
 import {
   activityWindowUnix,
+  addUtcDays,
   buildActivityProbeWindows,
+  buildWeeklyTimeline,
+  parseDailySpend,
+  subtractUtcMonths,
+  TIMELINE_DEFAULT_MONTHS,
+  type DailySpend,
+  type ProbeActivity,
+  type TimelineWeek,
   buildInsightsProbeRange,
   normalizeProbeAdAccountId,
   parseInsightsMonth,
@@ -54,11 +62,12 @@ export type ProbeAdAccount = {
 const ACTIVITY_FIELDS =
   "event_time,event_type,translated_event_type,actor_name,application_name,object_type,object_name,extra_data";
 const ACTIVITY_SAMPLE_LIMIT = 25;
+// DELETED is rejected by Graph on /campaigns ("keine Anfragen nach gelöschten
+// Objekten", code 100), so "all" means everything except deleted.
 const CAMPAIGN_STATUSES_ALL = [
   "ACTIVE",
   "PAUSED",
   "ARCHIVED",
-  "DELETED",
   "IN_PROCESS",
   "WITH_ISSUES",
   "CAMPAIGN_PAUSED",
@@ -383,5 +392,146 @@ export async function runAccountHistoryProbe(input: {
       reach: summarizeInsightsMonths(months),
     },
     campaigns: { defaultCount, allStatusesCount, error: campaignsError },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Full change timeline: every activity of the last months, all pages.
+
+const TIMELINE_PAGE_SIZE = 500;
+const TIMELINE_MAX_PAGES = 40;
+
+/** Query params of Meta's paging.next, without credentials. */
+function nextPageParams(body: unknown): Record<string, string> | null {
+  const next = (body as { paging?: { next?: unknown } } | null)?.paging?.next;
+  if (typeof next !== "string") return null;
+  try {
+    const url = new URL(next);
+    const params: Record<string, string> = {};
+    url.searchParams.forEach((value, key) => {
+      if (key !== "access_token" && key !== "appsecret_proof") params[key] = value;
+    });
+    return params;
+  } catch {
+    return null;
+  }
+}
+
+export type AccountChangeTimelineResult = {
+  adAccountId: string;
+  since: string;
+  until: string;
+  totalActivities: number;
+  truncated: boolean;
+  activitiesError: string | null;
+  spendError: string | null;
+  weeks: TimelineWeek[];
+};
+
+export async function runAccountChangeTimeline(input: {
+  platformAccountId: string;
+  adAccountId: string;
+  viewer: ProbeViewer;
+  months?: number;
+  now?: Date;
+}): Promise<AccountChangeTimelineResult> {
+  const adAccountId = normalizeProbeAdAccountId(input.adAccountId);
+  if (!adAccountId) {
+    throw new AccountHistoryProbeError(
+      "invalid_ad_account",
+      400,
+      "Ungültige Werbekonto-ID.",
+    );
+  }
+  const token = await loadToken(input.platformAccountId, input.viewer);
+  const now = input.now ?? new Date();
+  const until = todayUtc(now);
+  const months = Math.min(Math.max(input.months ?? TIMELINE_DEFAULT_MONTHS, 1), 12);
+  const since = subtractUtcMonths(until, months);
+
+  const activities: ProbeActivity[] = [];
+  let truncated = false;
+  let activitiesError: string | null = null;
+  let params: Record<string, string> | null = {
+    fields: ACTIVITY_FIELDS,
+    since: String(Date.parse(`${since}T00:00:00.000Z`) / 1000),
+    until: String(Date.parse(`${addUtcDays(until, 1)}T00:00:00.000Z`) / 1000 - 1),
+    limit: String(TIMELINE_PAGE_SIZE),
+  };
+  try {
+    for (let page = 0; params; page += 1) {
+      if (page >= TIMELINE_MAX_PAGES) {
+        truncated = true;
+        break;
+      }
+      const { body } = await metaGraphReadOnlyGet({
+        path: `${adAccountId}/activities`,
+        params,
+        ...token,
+      });
+      const rows = dataArray(body);
+      for (const value of rows) {
+        const parsed = parseProbeActivity(value);
+        if (parsed) activities.push(parsed);
+      }
+      params = rows.length > 0 ? nextPageParams(body) : null;
+    }
+  } catch (error) {
+    if (isTokenExpired(error)) {
+      throw new AccountHistoryProbeError(
+        "meta_reconnect_required",
+        409,
+        RECONNECT_MESSAGE,
+      );
+    }
+    activitiesError = graphErrorText(error);
+  }
+
+  let dailySpend: DailySpend[] = [];
+  let spendError: string | null = null;
+  try {
+    const { body } = await metaGraphReadOnlyGet({
+      path: `${adAccountId}/insights`,
+      params: {
+        level: "account",
+        time_increment: "1",
+        time_range: JSON.stringify({ since, until }),
+        fields: "spend",
+        limit: "500",
+      },
+      ...token,
+    });
+    dailySpend = dataArray(body).flatMap((value) => {
+      const parsed = parseDailySpend(value);
+      return parsed ? [parsed] : [];
+    });
+  } catch (error) {
+    spendError = graphErrorText(error);
+  }
+
+  // Dedupe: Meta's time-based paging can repeat boundary entries.
+  const seen = new Set<string>();
+  const unique = activities.filter((activity) => {
+    const key = [
+      activity.eventTime,
+      activity.eventType,
+      activity.objectName,
+      activity.actorName,
+      activity.extraData,
+    ].join("|");
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  return {
+    adAccountId,
+    since,
+    until,
+    totalActivities: unique.length,
+    truncated,
+    activitiesError,
+    spendError,
+    weeks: buildWeeklyTimeline({ since, until, activities: unique, dailySpend }),
   };
 }
