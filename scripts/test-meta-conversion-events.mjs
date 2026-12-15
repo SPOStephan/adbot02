@@ -228,7 +228,8 @@ assert.ok(
 
 // UI: Default LEAD, Ziel aus Tabelle, QUALITY_LEAD nur bei LEAD.
 const ui = read("src/components/LeadLaunchCanary.tsx");
-assert.match(ui, /DEFAULT_META_CONVERSION_EVENT_TYPE,\n\s*\);/);
+// Ohne Werbeziel (Funnel-Ablauf): Entwurf, dann Pixel, sonst LEAD.
+assert.match(ui, /if \(!goalObjective\) return fromDraftOrPixel \?\? DEFAULT_META_CONVERSION_EVENT_TYPE;/);
 assert.match(ui, /objective: launchObjective,/);
 assert.match(ui, /metaOptimizationGoal\(effectivePerformanceGoal\)/);
 assert.match(ui, /const effectivePerformanceGoal: LeadPerformanceGoal = isLeadEvent/);

@@ -8,7 +8,7 @@ const read = (path) => readFileSync(join(root, path), "utf8");
 
 const page = read("src/app/dashboard/traffic-launch/page.tsx");
 assert.match(page, /resolvePublicFunnelPurposeHint\(initialFunnelUrl\)/);
-assert.match(page, /!initialFunnelUrl \|\| funnelTrafficMode \? \(/);
+assert.match(page, /funnelTrafficMode \|\| \(!initialFunnelUrl && campaignGoal === "besuche"\) \? \(/);
 assert.match(page, /MetaPixelBinding pixels=\{onboardingData\.pixels\}/);
 assert.match(page, /Meta jetzt verbinden/);
 assert.match(page, /adAccountPickerOptions/);
@@ -87,7 +87,7 @@ const launchPage = read("src/app/dashboard/traffic-launch/page.tsx");
 assert.match(launchPage, /query\.campaignGoal === "landing-page-views"/);
 assert.match(launchPage, /funnelTrafficMode\s*\?\s*initialFunnelUrl/);
 assert.match(launchPage, /funnelTrafficMode \? initialFunnelPurposeHint : null/);
-assert.match(launchPage, /\) : !initialFunnelUrl \? \(/);
+assert.match(launchPage, /\) : !initialFunnelUrl && \(campaignGoal === "leads" \|\| campaignGoal === "verkaeufe"\) \? \(/);
 
 const funnelLibrary = read("apps/adbot-funnel/client/src/pages/admin/FunnelLibrary.tsx");
 assert.match(funnelLibrary, /Lead-Kampagne bei Meta aktiv/);
