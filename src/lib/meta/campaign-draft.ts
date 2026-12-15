@@ -11,6 +11,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const STRUCTURAL_MODES = ["off", "two_ads", "two_ad_sets", "funnel_split"] as const;
 const PERFORMANCE_GOALS = ["volume", "quality"] as const;
 const AD_CATEGORIES = ["", "standard", "employment"] as const;
+const PLACEMENTS = ["automatic", "facebook_instagram", "instagram", "facebook"] as const;
 const CONTROL_CHARACTERS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 
 function object(value: unknown, field: string): Record<string, unknown> {
@@ -110,6 +111,19 @@ function conversionEventType(value: unknown): string {
   return parsed;
 }
 
+/** Wie normalizePlacementChoice in ad-delivery.ts (hier ohne Import, für den Draft-Test). */
+function placement(value: unknown): (typeof PLACEMENTS)[number] {
+  return PLACEMENTS.includes(value as (typeof PLACEMENTS)[number])
+    ? (value as (typeof PLACEMENTS)[number])
+    : "automatic";
+}
+
+/** EU-Pflichtangabe: freier Name, höchstens 512 Zeichen (Meta-Grenze). */
+function dsaText(value: unknown, label: string): string {
+  if (value === undefined || value === null) return "";
+  return text(value, label, 512).replace(/\s+/g, " ").trim();
+}
+
 export function normalizeMetaCampaignDraftPayload(value: unknown): MetaCampaignDraftPayload {
   const payload = object(value, "Der Kampagnenentwurf");
   const normalized: MetaCampaignDraftPayload = {
@@ -143,6 +157,9 @@ export function normalizeMetaCampaignDraftPayload(value: unknown): MetaCampaignD
         ? true
         : boolean(payload.urlTagsEnabled, "Die UTM-Auswahl"),
     geo: normalizeGeo(payload.geo),
+    placement: placement(payload.placement),
+    dsaBeneficiary: dsaText(payload.dsaBeneficiary, "Der Werbetreibende"),
+    dsaPayor: dsaText(payload.dsaPayor, "Der Zahler"),
   };
   if (JSON.stringify(normalized).length > 65_536) {
     throw new Error("Der Kampagnenentwurf ist zu groß.");

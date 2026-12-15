@@ -79,6 +79,11 @@ import {
   type CustomerCustomDomainView,
 } from "@/lib/custom-domains/types";
 import { FUNNEL_SITE_URL } from "@/lib/site-urls";
+import {
+  MetaAdDeliveryFields,
+  useMetaAdDelivery,
+} from "@/components/MetaAdDeliveryFields";
+import { adDeliveryIssue, applyAdDeliveryToAdSet } from "@/lib/meta/ad-delivery";
 import type { FunnelAdCategory, FunnelPurposeHint } from "@/lib/funnel-purpose-hint-types";
 
 type Notice = {
@@ -643,6 +648,18 @@ export function LeadLaunchCanary({
       ? initialInstagramActorId
       : (instagramAccounts[0]?.id ?? ""),
   );
+  const delivery = useMetaAdDelivery({
+    initialPlacement: initialDraftPayload?.placement,
+    initialDsaBeneficiary: initialDraftPayload?.dsaBeneficiary,
+    initialDsaPayor: initialDraftPayload?.dsaPayor,
+    suggestedName: facebookPages.find((page) => page.id === facebookPageId)?.label ?? "",
+  });
+  const deliveryIssue = adDeliveryIssue({
+    placement: delivery.placement,
+    instagramActorId,
+    dsaBeneficiary: delivery.dsaBeneficiary,
+    dsaPayor: delivery.dsaPayor,
+  });
   const [primaryTexts, setPrimaryTexts] = useState<string[]>(
     initialDraftPayload?.primaryTexts ?? ["Jetzt mehr erfahren."],
   );
@@ -866,8 +883,14 @@ export function LeadLaunchCanary({
       conversionEventType: selectedConversionEvent.customEventType,
       urlTagsEnabled,
       geo: campaignGeo,
+      placement: delivery.placement,
+      dsaBeneficiary: delivery.dsaBeneficiary,
+      dsaPayor: delivery.dsaPayor,
     }),
     [
+      delivery.placement,
+      delivery.dsaBeneficiary,
+      delivery.dsaPayor,
       ad2Description,
       ad2Headline,
       ad2Primary,
@@ -896,7 +919,8 @@ export function LeadLaunchCanary({
     ],
   );
   const campaignDraft = useCampaignDraftAutosave({
-    enabled: campaignDraftEnabled && !launchSucceeded,
+    // Ohne Ziel-URL lehnt der Server den Entwurf ab: erst speichern, wenn sie da ist.
+    enabled: campaignDraftEnabled && !launchSucceeded && destinationUrl.trim() !== "",
     initialDraft,
     payload: campaignDraftPayload,
   });
@@ -1161,6 +1185,11 @@ export function LeadLaunchCanary({
       delete template.campaign.special_ad_category_country;
       template.ad_set.targeting = toMetaAdSetTargeting(geo);
     }
+    applyAdDeliveryToAdSet(template.ad_set as Record<string, unknown>, {
+      placement: delivery.placement,
+      dsaBeneficiary: delivery.dsaBeneficiary,
+      dsaPayor: delivery.dsaPayor,
+    });
 
     const saved = await apiJson<{ blueprintId?: string }>(
       "POST",
@@ -1254,6 +1283,9 @@ export function LeadLaunchCanary({
       if (!campaignName) {
         throw new Error("Bitte einen Kampagnennamen eingeben.");
       }
+      if (deliveryIssue) {
+        throw new Error(deliveryIssue);
+      }
       parseLandingUrl(destinationUrl);
       parseDailyBudgetMinor(dailyBudget);
       const variantLanding =
@@ -1313,6 +1345,9 @@ export function LeadLaunchCanary({
       if (!campaignName) {
         throw new Error("Bitte einen Kampagnennamen eingeben.");
       }
+      if (deliveryIssue) {
+        throw new Error(deliveryIssue);
+      }
 
 
       const landing = parseLandingUrl(destinationUrl);
@@ -1329,6 +1364,7 @@ export function LeadLaunchCanary({
       if (variantPurposeHint && variantPurposeHint.category !== effectiveAdCategory) {
         throw new Error("Funnel A und Funnel B müssen dieselbe Anzeigenkategorie haben.");
       }
+      delivery.remember();
       const savedDraft = campaignDraftEnabled
         ? await campaignDraft.saveNow()
         : null;
@@ -2150,7 +2186,7 @@ export function LeadLaunchCanary({
         </label>
         {facebookPages.length > 0 ? (
           <label className="text-sm font-bold text-slate-800">
-            Facebook-Seite (Werbetreibender)
+            Facebook-Seite (Absender der Anzeige)
             <select
               className={inputClass}
               disabled={pending}
@@ -2185,6 +2221,19 @@ export function LeadLaunchCanary({
             </select>
           </label>
         ) : null}
+        <MetaAdDeliveryFields
+          disabled={pending}
+          dsaBeneficiary={delivery.dsaBeneficiary}
+          dsaPayor={delivery.dsaPayor}
+          inputClass={inputClass}
+          instagramActorId={instagramActorId}
+          onDsaBeneficiaryChange={delivery.setDsaBeneficiary}
+          onDsaPayorChange={delivery.setDsaPayor}
+          onPayorSameAsBeneficiaryChange={delivery.setPayorSameAsBeneficiary}
+          onPlacementChange={delivery.setPlacement}
+          payorSameAsBeneficiary={delivery.payorSameAsBeneficiary}
+          placement={delivery.placement}
+        />
         <label className="text-sm font-bold text-slate-800">
           Bestätigtes Pixel
           <select

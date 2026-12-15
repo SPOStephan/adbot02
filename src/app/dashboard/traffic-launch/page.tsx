@@ -313,6 +313,7 @@ async function TrafficLaunchBody({
       <LeadLaunchCanary
         key={campaignGoal}
         goal={campaignGoal === "verkaeufe" ? "sales" : "leads"}
+        campaignDraftEnabled
         adAccounts={adAccountPickerOptions}
         brandProfileId={brandProfileView?.id ?? null}
         currency={marketingCurrency}
