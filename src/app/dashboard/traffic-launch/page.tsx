@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
 
 import { CampaignGeoTargetCard } from "@/components/CampaignGeoTargetCard";
+import { CampaignGoalPicker } from "@/components/CampaignGoalPicker";
 import { FunnelMetaCampaignWorkspace } from "@/components/FunnelMetaCampaignWorkspace";
 import { LeadLaunchCanary } from "@/components/LeadLaunchCanary";
 import { MetaPixelBinding } from "@/components/MetaPixelBinding";
@@ -21,6 +22,7 @@ import {
   toReadyBrandAssetView,
 } from "@/lib/meta/campaign-draft-assets";
 import { toMetaCampaignDraftView } from "@/lib/meta/campaign-draft";
+import { parseCampaignGoal } from "@/lib/meta/campaign-goal";
 import {
   listFunnelPurposeHints,
   resolvePublicFunnelPurposeHint,
@@ -41,6 +43,7 @@ type PageProps = {
     campaignGoal?: string | string[];
     ideaId?: string | string[];
     kopie?: string | string[];
+    ziel?: string | string[];
   }>;
 };
 
@@ -49,7 +52,7 @@ async function TrafficLaunchBody({
   query,
 }: {
   funnelHeader?: ReactNode;
-  query: { assetId?: string | string[]; draftId?: string | string[]; funnelUrl?: string | string[]; campaignGoal?: string | string[]; ideaId?: string | string[]; kopie?: string | string[] };
+  query: { assetId?: string | string[]; draftId?: string | string[]; funnelUrl?: string | string[]; campaignGoal?: string | string[]; ideaId?: string | string[]; kopie?: string | string[]; ziel?: string | string[] };
 }) {
   const supabase = await createClient();
   const {
@@ -74,6 +77,8 @@ async function TrafficLaunchBody({
     Boolean(requestedFunnelUrl) &&
     !requestedDraftId &&
     query.campaignGoal === "landing-page-views";
+  // Ohne Funnel und ohne Entwurf: Werbeziel wählen, dann nur die passende Maske.
+  const campaignGoal = parseCampaignGoal(query);
 
   const ideaId =
     typeof query.ideaId === "string" && /^[0-9a-f-]{36}$/i.test(query.ideaId)
@@ -209,8 +214,11 @@ async function TrafficLaunchBody({
       {onboardingData.pixels.length === 0 ? (
         <MetaPixelBinding pixels={onboardingData.pixels} standalone />
       ) : null}
-      {!initialFunnelUrl || funnelTrafficMode ? <CampaignGeoTargetCard compact /> : null}
-      {!initialFunnelUrl || funnelTrafficMode ? (
+      {!initialFunnelUrl ? <CampaignGoalPicker selected={campaignGoal} /> : null}
+      {funnelTrafficMode || (!initialFunnelUrl && campaignGoal) ? (
+        <CampaignGeoTargetCard compact />
+      ) : null}
+      {funnelTrafficMode || (!initialFunnelUrl && campaignGoal === "besuche") ? (
         <TrafficLaunchCanary
           brandProfileId={brandProfileView?.id ?? null}
           currency={marketingCurrency}
@@ -301,8 +309,10 @@ async function TrafficLaunchBody({
         funnelPurposeHints={funnelPurposeHints}
         writeScopeGranted={writeScopeGranted}
       />
-      ) : !initialFunnelUrl ? (
+      ) : !initialFunnelUrl && (campaignGoal === "leads" || campaignGoal === "verkaeufe") ? (
       <LeadLaunchCanary
+        key={campaignGoal}
+        goal={campaignGoal === "verkaeufe" ? "sales" : "leads"}
         adAccounts={adAccountPickerOptions}
         brandProfileId={brandProfileView?.id ?? null}
         currency={marketingCurrency}

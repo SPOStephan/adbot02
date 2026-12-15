@@ -184,6 +184,12 @@ type Props = {
   campaignGeo?: CampaignGeoTarget | null;
   initialDraft?: MetaCampaignDraftView | null;
   onLaunchStateChange?: (state: "IDLE" | "QUEUED" | "ACTIVE") => void;
+  /**
+   * Werbeziel aus der Zielauswahl oben auf der Kampagnenstart-Seite.
+   * Grenzt die Optimierungsereignisse auf ein Meta-Ziel ein. Ohne Angabe
+   * (Funnel-Ablauf, Dashboard) bleibt die bisherige Auswahl beider Gruppen.
+   */
+  goal?: "leads" | "sales" | null;
 };
 
 /** Lead blueprint — separate from Traffic (`LINK_CLICKS`). */
@@ -485,6 +491,7 @@ export function LeadLaunchCanary({
   campaignGeo = null,
   initialDraft = null,
   onLaunchStateChange,
+  goal = null,
 }: Props) {
   const router = useRouter();
   const budgetNoticeRef = useRef<HTMLDivElement>(null);
@@ -725,12 +732,22 @@ export function LeadLaunchCanary({
     useState<LeadPerformanceGoal>(initialDraftPayload?.performanceGoal ?? "volume");
   // Optimierungsereignis pro Kampagne. Default bleibt LEAD (bzw. das am Pixel
   // bestätigte Ereignis), damit bestehende Lead-Starts unverändert bleiben.
-  const [conversionEventType, setConversionEventType] = useState<string>(
-    () =>
+  const goalObjective =
+    goal === "sales" ? "OUTCOME_SALES" : goal === "leads" ? "OUTCOME_LEADS" : null;
+  const [conversionEventType, setConversionEventType] = useState<string>(() => {
+    const fromDraftOrPixel =
       normalizeMetaCustomEventType(initialDraftPayload?.conversionEventType) ??
-      normalizeMetaCustomEventType(selectedPixel?.customEventType) ??
-      DEFAULT_META_CONVERSION_EVENT_TYPE,
-  );
+      normalizeMetaCustomEventType(selectedPixel?.customEventType);
+    if (!goalObjective) return fromDraftOrPixel ?? DEFAULT_META_CONVERSION_EVENT_TYPE;
+    // Gewähltes Werbeziel geht vor: nur Ereignisse dieses Meta-Ziels.
+    if (
+      fromDraftOrPixel &&
+      findMetaConversionEvent(fromDraftOrPixel)?.campaignObjective === goalObjective
+    ) {
+      return fromDraftOrPixel;
+    }
+    return goalObjective === "OUTCOME_SALES" ? "PURCHASE" : DEFAULT_META_CONVERSION_EVENT_TYPE;
+  });
   const selectedConversionEvent =
     findMetaConversionEvent(conversionEventType) ??
     findMetaConversionEvent(DEFAULT_META_CONVERSION_EVENT_TYPE)!;
@@ -1872,15 +1889,21 @@ export function LeadLaunchCanary({
         </span>
         <div className="min-w-[min(100%,20rem)] flex-1">
           <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-blue-700">
-            Meta-Kampagne
+            {goal === "sales"
+              ? "Werbeziel: Verkäufe"
+              : goal === "leads"
+                ? "Werbeziel: Leads"
+                : "Meta-Kampagne"}
           </p>
           <h2 className="mt-1 text-xl font-extrabold tracking-tight text-slate-950">
-            2. Anzeige gestalten und Kampagne starten
+            {goal ? "Anzeige gestalten und Kampagne starten" : "2. Anzeige gestalten und Kampagne starten"}
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-            Adbot hat den gewählten Funnel bereits übernommen. Ergänze Werbemittel,
-            Anzeigentexte und Budget. Pixel, Lead-Event und Anzeigenkategorie werden
-            geprüft, bevor du die Kampagne startest.
+            {goal
+              ? `Trage deine Zielseite ein und ergänze Werbemittel, Anzeigentexte und Budget. Pixel, ${
+                  goal === "sales" ? "Kauf-Ereignis" : "Lead-Event"
+                } und Anzeigenkategorie werden geprüft, bevor du die Kampagne startest.`
+              : "Adbot hat den gewählten Funnel bereits übernommen. Ergänze Werbemittel, Anzeigentexte und Budget. Pixel, Lead-Event und Anzeigenkategorie werden geprüft, bevor du die Kampagne startest."}
           </p>
           {campaignDraftEnabled ? (
             <p
@@ -2203,24 +2226,28 @@ export function LeadLaunchCanary({
             onChange={(event) => setConversionEventType(event.target.value)}
             value={selectedConversionEvent.customEventType}
           >
-            <optgroup label="Lead-Kampagne (OUTCOME_LEADS)">
-              {META_CONVERSION_EVENTS.filter(
-                (event) => event.campaignObjective === "OUTCOME_LEADS",
-              ).map((event) => (
-                <option key={event.customEventType} value={event.customEventType}>
-                  {event.labelDe} ({event.pixelEventName})
-                </option>
-              ))}
-            </optgroup>
-            <optgroup label="Conversion-Kampagne (OUTCOME_SALES)">
-              {META_CONVERSION_EVENTS.filter(
-                (event) => event.campaignObjective === "OUTCOME_SALES",
-              ).map((event) => (
-                <option key={event.customEventType} value={event.customEventType}>
-                  {event.labelDe} ({event.pixelEventName})
-                </option>
-              ))}
-            </optgroup>
+            {goalObjective !== "OUTCOME_SALES" ? (
+              <optgroup label="Lead-Kampagne (OUTCOME_LEADS)">
+                {META_CONVERSION_EVENTS.filter(
+                  (event) => event.campaignObjective === "OUTCOME_LEADS",
+                ).map((event) => (
+                  <option key={event.customEventType} value={event.customEventType}>
+                    {event.labelDe} ({event.pixelEventName})
+                  </option>
+                ))}
+              </optgroup>
+            ) : null}
+            {goalObjective !== "OUTCOME_LEADS" ? (
+              <optgroup label="Conversion-Kampagne (OUTCOME_SALES)">
+                {META_CONVERSION_EVENTS.filter(
+                  (event) => event.campaignObjective === "OUTCOME_SALES",
+                ).map((event) => (
+                  <option key={event.customEventType} value={event.customEventType}>
+                    {event.labelDe} ({event.pixelEventName})
+                  </option>
+                ))}
+              </optgroup>
+            ) : null}
           </select>
           <span className="mt-1 block text-xs font-medium text-slate-500">
             {isLeadEvent
