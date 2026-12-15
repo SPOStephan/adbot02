@@ -71,6 +71,9 @@ const AD_SET_CREATE_FIELDS = new Set([
   "daily_min_spend_target",
   "daily_spend_cap",
   "destination_type",
+  // EU-Pflichtangaben (Digital Services Act), siehe 20261215140000_meta_launch_dsa_fields.sql.
+  "dsa_beneficiary",
+  "dsa_payor",
   "end_time",
   "frequency_control_specs",
   "instagram_user_id",

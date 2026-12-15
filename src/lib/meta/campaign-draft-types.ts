@@ -1,6 +1,7 @@
 import type { CampaignGeoTarget } from "@/lib/campaign-geo/types";
 import type { FunnelAdCategory } from "@/lib/funnel-purpose-hint-types";
 import type { LeadPerformanceGoal } from "@/lib/meta/lead-performance-goal";
+import type { MetaPlacementChoice } from "@/lib/meta/ad-delivery";
 
 export type MetaCampaignDraftPayload = {
   campaignName: string;
@@ -32,6 +33,11 @@ export type MetaCampaignDraftPayload = {
   /** UTM url_tags on the ads (default on; older drafts without the field: on). */
   urlTagsEnabled: boolean;
   geo: CampaignGeoTarget | null;
+  /** Platzierung (ältere Entwürfe ohne Feld: automatisch). */
+  placement?: MetaPlacementChoice;
+  /** EU-Pflichtangaben (Digital Services Act). */
+  dsaBeneficiary?: string;
+  dsaPayor?: string;
 };
 
 export type MetaCampaignDraftView = {

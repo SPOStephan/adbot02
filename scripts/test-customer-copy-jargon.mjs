@@ -31,6 +31,8 @@ const CUSTOMER_FILES = [
   "src/components/TrafficLaunchCanary.tsx",
   "src/components/LeadLaunchCanary.tsx",
   "src/components/CampaignGoalPicker.tsx",
+  "src/components/MetaAdDeliveryFields.tsx",
+  "src/lib/meta/ad-delivery.ts",
   "src/lib/meta/campaign-goal.ts",
   "src/app/dashboard/traffic-launch/page.tsx",
   "src/components/ContentCandidateBoostControls.tsx",

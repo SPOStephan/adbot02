@@ -38,6 +38,11 @@ import { fetchCampaignGeoTarget } from "@/lib/campaign-geo/client";
 import type { FunnelPurposeHint } from "@/lib/funnel-purpose-hint-types";
 import { buildLinkCreativeBlueprintParts } from "@/lib/meta/creative-text-variants";
 import {
+  MetaAdDeliveryFields,
+  useMetaAdDelivery,
+} from "@/components/MetaAdDeliveryFields";
+import { adDeliveryIssue, applyAdDeliveryToAdSet } from "@/lib/meta/ad-delivery";
+import {
   DEFAULT_META_URL_TAGS,
   metaUrlTagsForDestinations,
 } from "@/lib/meta/conversion-events";
@@ -368,6 +373,9 @@ export function TrafficLaunchCanary({
       ? initialInstagramActorId
       : (instagramAccounts[0]?.id ?? ""),
   );
+  const delivery = useMetaAdDelivery({
+    suggestedName: facebookPages.find((page) => page.id === facebookPageId)?.label ?? "",
+  });
   const [primaryTexts, setPrimaryTexts] = useState<string[]>([
     initialPrimaryText?.trim() || "Mehr erfahren.",
   ]);
@@ -604,6 +612,11 @@ export function TrafficLaunchCanary({
         .special_ad_category_country;
       template.ad_set.targeting = toMetaAdSetTargeting(geo);
     }
+    applyAdDeliveryToAdSet(template.ad_set as Record<string, unknown>, {
+      placement: delivery.placement,
+      dsaBeneficiary: delivery.dsaBeneficiary,
+      dsaPayor: delivery.dsaPayor,
+    });
 
     const saved = await apiJson<{ blueprintId?: string }>(
       "POST",
@@ -691,6 +704,16 @@ export function TrafficLaunchCanary({
       if (facebookPages.length > 0 && !facebookPageId) {
         throw new Error("Bitte die Facebook-Seite für die Anzeige wählen.");
       }
+      const deliveryIssue = adDeliveryIssue({
+        placement: delivery.placement,
+        instagramActorId,
+        dsaBeneficiary: delivery.dsaBeneficiary,
+        dsaPayor: delivery.dsaPayor,
+      });
+      if (deliveryIssue) {
+        throw new Error(deliveryIssue);
+      }
+      delivery.remember();
 
       const landing = parseLandingUrl(destinationUrl);
       // Do NOT freeze here: server prepare uses a transient FREEZE window and
@@ -1129,7 +1152,7 @@ export function TrafficLaunchCanary({
       <form className="mt-6 grid gap-4 lg:grid-cols-2" onSubmit={prepare}>
         {facebookPages.length > 0 ? (
           <label className="text-sm font-bold text-slate-800">
-            Facebook-Seite (Werbetreibender)
+            Facebook-Seite (Absender der Anzeige)
             <select
               className={inputClass}
               disabled={pending}
@@ -1164,6 +1187,19 @@ export function TrafficLaunchCanary({
             </select>
           </label>
         ) : null}
+        <MetaAdDeliveryFields
+          disabled={pending}
+          dsaBeneficiary={delivery.dsaBeneficiary}
+          dsaPayor={delivery.dsaPayor}
+          inputClass={inputClass}
+          instagramActorId={instagramActorId}
+          onDsaBeneficiaryChange={delivery.setDsaBeneficiary}
+          onDsaPayorChange={delivery.setDsaPayor}
+          onPayorSameAsBeneficiaryChange={delivery.setPayorSameAsBeneficiary}
+          onPlacementChange={delivery.setPlacement}
+          payorSameAsBeneficiary={delivery.payorSameAsBeneficiary}
+          placement={delivery.placement}
+        />
         <div className="text-sm font-bold text-slate-800 lg:col-span-2">
           Werbemittel
           <button

@@ -1070,7 +1070,7 @@ const trafficLaunchSource = await readFile(
   path.join(root, "src/components/TrafficLaunchCanary.tsx"),
   "utf8",
 );
-assert.match(trafficLaunchSource, /Facebook-Seite \(Werbetreibender\)/);
+assert.match(trafficLaunchSource, /Facebook-Seite \(Absender der Anzeige\)/);
 assert.match(trafficLaunchSource, /facebookPageId/);
 assert.match(trafficLaunchSource, /instagramActorId/);
 assert.match(pageSource, /facebookPages=\{launchFacebookPages\}/);
