@@ -340,7 +340,7 @@ export async function syncMetaAdCommentsAfterSnapshot(input: {
           : "ok";
   const detail =
     status === "missing_permission"
-      ? "Meta erlaubt Adbot noch nicht, Kommentare zu lesen (Berechtigung pages_read_user_content). Bitte Meta neu verbinden."
+      ? "Meta liefert die Kommentare mit der aktuellen Verbindung nicht (Berechtigung pages_read_user_content fehlt)."
       : status === "error"
         ? "Kommentare konnten in diesem Durchlauf nicht gelesen werden."
         : null;
