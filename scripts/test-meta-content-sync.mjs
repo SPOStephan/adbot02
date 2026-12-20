@@ -219,6 +219,7 @@ try {
     .replace('from "./ad-account";', 'from "./ad-account.mjs";')
     .replace('from "./creative-format-optimizer";', 'from "./creative-format-optimizer.mjs";')
     .replace('from "./lead-underperformer-pause";', 'from "./lead-underperformer-pause.mjs";')
+    .replace('from "./ad-comments-sync";', 'from "./ad-comments-sync.mjs";')
     .replace('from "../supabase/admin";', 'from "./admin.mjs";');
 
   const scheduleSource = await readFile(scheduleSourcePath, "utf8");
@@ -498,6 +499,19 @@ export function createAdminClient() {
   globalThis.__metaTest.leadUnderperformerPauseCalls ??= [];
   globalThis.__metaTest.leadUnderperformerPauseCalls.push(input);
   return { paused: 0 };
+}
+`,
+    "utf8",
+  );
+  await writeFile(
+    join(temporaryDirectory, "ad-comments-sync.mjs"),
+    `export async function syncMetaAdCommentsAfterSnapshot(input) {
+  globalThis.__metaTest.adCommentsCalls ??= [];
+  globalThis.__metaTest.adCommentsCalls.push(input);
+  return { status: "ok", postsChecked: 0, commentsSeen: 0, newComments: 0, newAlarms: 0, usage: {
+    appPercent: null, pagePercent: null, businessPercent: null,
+    adAccountPercent: null, insightsPercent: null, retryAfterSeconds: null,
+  } };
 }
 `,
     "utf8",

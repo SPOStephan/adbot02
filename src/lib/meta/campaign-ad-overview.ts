@@ -46,6 +46,8 @@ export type CampaignAdCard = {
   callToActionLabel: string;
   previewLabel: string;
   instagramPermalinkUrl: string | null;
+  /** Where the customer reads the comments of this ad (Facebook post or Instagram post). */
+  commentsUrl: string | null;
 };
 
 export type CampaignAdOverviewItem = {
@@ -405,6 +407,7 @@ function buildCards(input: {
           previewLabel:
             result.combinations.length > 1 ? `Kombination ${index + 1}` : "Anzeige",
           instagramPermalinkUrl: null,
+          commentsUrl: null,
         } satisfies CampaignAdCard;
       },
     );
@@ -451,6 +454,9 @@ function buildCards(input: {
             ? "Beworbener Beitrag"
             : "Anzeige",
       instagramPermalinkUrl: text(creative?.instagram_permalink_url),
+      commentsUrl:
+        facebookPostUrl(text(creative?.effective_object_story_id)) ??
+        text(creative?.instagram_permalink_url),
     };
   });
   return {
@@ -462,6 +468,13 @@ function buildCards(input: {
       ? running.length > shownAds.length
       : input.ads.length > shownAds.length,
   };
+}
+
+/** Facebook post behind an ad (object_story_id "<page>_<post>"); inline, no imports. */
+function facebookPostUrl(objectStoryId: string | null): string | null {
+  if (!objectStoryId || !/^\d{1,32}_\d{1,32}$/.test(objectStoryId)) return null;
+  const [pageId, postId] = objectStoryId.split("_");
+  return `https://www.facebook.com/${pageId}/posts/${postId}`;
 }
 
 function formatMoney(value: number, currency: string): string {

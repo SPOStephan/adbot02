@@ -227,6 +227,7 @@ export async function GET(request: Request) {
       missingScopes,
       compatibleSystemUserScopes,
       unexpectedScopes,
+      grantedOptionalScopes,
     } = classifyMetaGrantedScopes(tokenDebug.scopes, META_ALLOWED_SCOPES);
 
     if (
@@ -493,7 +494,9 @@ export async function GET(request: Request) {
       p_refresh_at: times.refreshAt.toISOString(),
       p_data_access_expires_at:
         tokenDebug.dataAccessExpiresAt?.toISOString() ?? null,
-      p_scopes: [...META_ALLOWED_SCOPES],
+      // Granted optional read scopes (e.g. ad comments) are stored so features
+      // can check them without another token debug call.
+      p_scopes: [...META_ALLOWED_SCOPES, ...grantedOptionalScopes],
       p_page_ids: pageIds,
       p_ad_account_ids: adAccountIds,
       p_instagram_account_ids: instagramAccountIds,

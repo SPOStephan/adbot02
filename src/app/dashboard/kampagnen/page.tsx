@@ -4,6 +4,7 @@ import { FilePenLine } from "lucide-react";
 
 import { CampaignAdOverview } from "@/components/CampaignAdOverview";
 import { MetaAdAccountPicker } from "@/components/MetaAdAccountPicker";
+import { MetaAdCommentsPanel } from "@/components/MetaAdCommentsPanel";
 import { MetaCampaignDraftActions } from "@/components/MetaCampaignDraftActions";
 import {
   MetaCampaignOverview,
@@ -17,6 +18,10 @@ import { loadCampaignAdOverview } from "@/lib/dashboard/load-campaign-ad-overvie
 import { loadCustomerDashboard } from "@/lib/dashboard/load-customer-dashboard";
 import { DASHBOARD_PAGE_COPY } from "@/lib/dashboard/page-copy";
 import { toMetaCampaignDraftView } from "@/lib/meta/campaign-draft";
+import {
+  toMetaAdCommentSyncView,
+  toMetaAdCommentView,
+} from "@/lib/meta/ad-comments-view";
 import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -134,6 +139,35 @@ async function KampagnenBody({
     .eq("status", "DRAFT")
     .order("updated_at", { ascending: false })
     .limit(50);
+  // Ad comments (read-only). Missing table/rows simply show the empty state.
+  const commentsSince = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+  const [{ data: adCommentRows }, { data: adCommentStateRow }] = await Promise.all([
+    supabase
+      .from("meta_ad_comments")
+      .select(
+        "id,surface,object_id,author_name,message,permalink_url,comment_created_at,is_hidden,category,category_reason,needs_attention,acknowledged_at",
+      )
+      .eq("user_id", user.id)
+      .eq("platform_account_id", metaAccount.id)
+      .gte("comment_created_at", commentsSince)
+      .order("comment_created_at", { ascending: false })
+      .limit(100),
+    supabase
+      .from("meta_ad_comment_sync_state")
+      .select("status,instagram_status,detail,last_run_at,posts_checked")
+      .eq("platform_account_id", metaAccount.id)
+      .eq("user_id", user.id)
+      .maybeSingle(),
+  ]);
+  const adComments = Array.isArray(adCommentRows)
+    ? adCommentRows.flatMap((row) => {
+        const view = toMetaAdCommentView(row as Record<string, unknown>);
+        return view ? [view] : [];
+      })
+    : [];
+  const adCommentSync = toMetaAdCommentSyncView(
+    (adCommentStateRow as Record<string, unknown> | null) ?? null,
+  );
   const campaignAdOverview = await campaignAdOverviewPromise;
   const campaignDrafts = Array.isArray(draftRows)
     ? draftRows.flatMap((row) => {
@@ -196,6 +230,8 @@ async function KampagnenBody({
           </div>
         )}
       </section>
+
+      <MetaAdCommentsPanel comments={adComments} sync={adCommentSync} />
 
       <CampaignAdOverview
         advertiserName={campaignAdOverview.advertiserName}
