@@ -84,11 +84,11 @@ export function MetaAdCommentsPanel({ comments, sync }: Props) {
       </div>
 
       {sync.status === "missing_permission" ? (
-        <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-          <p className="font-bold">Adbot darf die Kommentare noch nicht lesen.</p>
+        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+          <p className="font-bold">Meta liefert die Kommentare hier noch nicht automatisch.</p>
           <p className="mt-1 leading-6">
-            Verbinde Meta auf der Übersicht neu und erlaube dabei das Lesen von Beitragsinhalten.
-            Deine Kampagnen laufen davon unberührt weiter.
+            Öffne die Kommentare über „Kommentare ansehen“ bei der jeweiligen Anzeige unten.
+            Du musst nichts neu verbinden – deine Kampagnen laufen unverändert weiter.
           </p>
         </div>
       ) : null}
