@@ -27,6 +27,14 @@ export type MetaAdCommentSyncView = {
   detail: string | null;
   lastRunAt: string | null;
   postsChecked: number;
+  commentsSeen: number;
+  /** Meta's answer per platform, in words (also when reading failed). */
+  facebookResult: string | null;
+  facebookErrorCode: number | null;
+  instagramResult: string | null;
+  instagramErrorCode: number | null;
+  /** null = no comments yet to tell; false = Meta returned comments without names. */
+  authorNamesVisible: boolean | null;
 };
 
 function str(value: unknown): string | null {
@@ -78,7 +86,19 @@ export function toMetaAdCommentView(row: Record<string, unknown>): MetaAdComment
 
 export function toMetaAdCommentSyncView(row: Record<string, unknown> | null): MetaAdCommentSyncView {
   if (!row) {
-    return { status: "never", instagramStatus: "not_checked", detail: null, lastRunAt: null, postsChecked: 0 };
+    return {
+      status: "never",
+      instagramStatus: "not_checked",
+      detail: null,
+      lastRunAt: null,
+      postsChecked: 0,
+      commentsSeen: 0,
+      facebookResult: null,
+      facebookErrorCode: null,
+      instagramResult: null,
+      instagramErrorCode: null,
+      authorNamesVisible: null,
+    };
   }
   const statuses = ["ok", "missing_permission", "error", "no_ads"] as const;
   const igStatuses = ["ok", "missing_permission", "error", "not_checked"] as const;
@@ -90,5 +110,11 @@ export function toMetaAdCommentSyncView(row: Record<string, unknown> | null): Me
     detail: str(row.detail),
     lastRunAt: str(row.last_run_at),
     postsChecked: typeof row.posts_checked === "number" ? row.posts_checked : 0,
+    commentsSeen: typeof row.comments_seen === "number" ? row.comments_seen : 0,
+    facebookResult: str(row.facebook_result),
+    facebookErrorCode: typeof row.facebook_error_code === "number" ? row.facebook_error_code : null,
+    instagramResult: str(row.instagram_result),
+    instagramErrorCode: typeof row.instagram_error_code === "number" ? row.instagram_error_code : null,
+    authorNamesVisible: typeof row.author_names_visible === "boolean" ? row.author_names_visible : null,
   };
 }
