@@ -34,6 +34,7 @@ import { nextHourlyRun } from "./schedule";
 import { resolveMarketingAdAccountId } from "./ad-account";
 import { runMetaCreativeFormatOptimizerAfterSnapshot } from "./creative-format-optimizer";
 import { runMetaLeadUnderperformerPause } from "./lead-underperformer-pause";
+import { syncMetaAdCommentsAfterSnapshot } from "./ad-comments-sync";
 
 const SYNC_LOCK_SECONDS = 5 * 60;
 const MANUAL_SYNC_COOLDOWN_SECONDS = 60;
@@ -929,6 +930,8 @@ export async function syncMetaConnector(
     });
     let seenCount = 0;
     let newCount = 0;
+    // Page tokens of this run, reused read-only for ad comments after the snapshot.
+    const pageTokens = new Map<string, string>();
     let syncedAssetCount = 0;
     let failedAssetCount = 0;
 
@@ -958,6 +961,10 @@ export async function syncMetaConnector(
             pageId,
             pageListedInAccounts: Boolean(page),
           });
+        }
+
+        if (hadRealPageToken) {
+          pageTokens.set(pageId, pageAccessToken);
         }
 
         const posts = await getFacebookPublishedPosts({
@@ -1239,6 +1246,26 @@ export async function syncMetaConnector(
                   ? error.message
                   : "run_meta_organic_boost_planner failed",
             };
+          }
+
+          // Last in the chain so it never delays budget, pause or boost steps.
+          if (!isHighUsage(usage)) {
+            try {
+              const comments = await syncMetaAdCommentsAfterSnapshot({
+                platformAccountId: connector.id,
+                userId: connector.user_id,
+                pageTokens,
+                accessToken,
+                appSecret: env.appSecret,
+              });
+              usage = mergeMetaUsage(usage, comments.usage);
+            } catch (error) {
+              // Read-only extra: never fails the sync, never marks reconnect.
+              console.error("meta_ad_comments_sync_failed", {
+                platformAccountId: connector.id,
+                errorName: error instanceof Error ? error.name : "unknown",
+              });
+            }
           }
         } catch (error) {
           if (error instanceof MetaGraphError) {

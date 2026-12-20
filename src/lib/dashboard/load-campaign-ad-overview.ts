@@ -290,7 +290,7 @@ export async function loadCampaignAdOverview(input: {
         admin
           .from("creatives")
           .select(
-            "platform_creative_id,title,body,call_to_action_type,thumbnail_url,instagram_permalink_url,content",
+            "platform_creative_id,title,body,call_to_action_type,thumbnail_url,instagram_permalink_url,effective_object_story_id,content",
           )
           .eq("user_id", input.userId)
           .eq("is_current", true)

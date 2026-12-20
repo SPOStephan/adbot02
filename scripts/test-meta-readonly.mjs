@@ -115,7 +115,8 @@ try {
   assert.doesNotMatch(callbackSource, /extend_stale_system_user/);
   assert.match(callbackSource, /p_meta_user_id:\s*identity\.id/);
   assert.match(callbackSource, /p_assets:\s*assetRows/);
-  assert.match(callbackSource, /p_scopes:\s*\[\.\.\.META_ALLOWED_SCOPES\]/);
+  // Required scopes always; granted optional read scopes (ad comments) appended.
+  assert.match(callbackSource, /p_scopes:\s*\[\.\.\.META_ALLOWED_SCOPES, \.\.\.grantedOptionalScopes\]/);
   assert.match(callbackSource, /meta_callback_stage/);
   assert.match(callbackSource, /graphMessage/);
   assert.match(clientSource, /resolvePersistedMetaAccessToken/);

@@ -1738,6 +1738,101 @@ export async function getInstagramMedia(input: {
 }
 
 
+/** One comment under a post/media behind an ad (read-only, stage 1). */
+export type MetaObjectComment = {
+  id: string;
+  parentId: string | null;
+  authorName: string | null;
+  message: string;
+  createdAt: string | null;
+  likeCount: number;
+  isHidden: boolean;
+  permalinkUrl: string | null;
+};
+
+function cappedText(value: unknown, max: number): string | null {
+  const text = asNonEmptyString(value);
+  return text ? text.replace(/\s+/g, " ").slice(0, max) : null;
+}
+
+function nonNegativeInt(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0
+    ? Math.floor(value)
+    : 0;
+}
+
+function parseFacebookComment(value: unknown): MetaObjectComment | null {
+  if (!isRecord(value)) return null;
+  const id = asNonEmptyString(value.id);
+  if (!id || id.length > 128) return null;
+  const from = isRecord(value.from) ? value.from : null;
+  const parent = isRecord(value.parent) ? value.parent : null;
+  return {
+    id,
+    parentId: cappedText(parent?.id, 128),
+    authorName: cappedText(from?.name, 200),
+    message: cappedText(value.message, 2000) ?? "",
+    createdAt: validPublishedAt(value.created_time),
+    likeCount: nonNegativeInt(value.like_count),
+    isHidden: value.is_hidden === true,
+    permalinkUrl: contentUrl(value.permalink_url),
+  };
+}
+
+function parseInstagramComment(value: unknown): MetaObjectComment | null {
+  if (!isRecord(value)) return null;
+  const id = asNonEmptyString(value.id);
+  if (!id || id.length > 128) return null;
+  return {
+    id,
+    parentId: null,
+    authorName: cappedText(value.username, 200),
+    message: cappedText(value.text, 2000) ?? "",
+    createdAt: validPublishedAt(value.timestamp),
+    likeCount: nonNegativeInt(value.like_count),
+    isHidden: value.hidden === true,
+    permalinkUrl: null,
+  };
+}
+
+/**
+ * Newest comments of a Facebook post (Page token) or Instagram media (user
+ * token). Read-only GET; at most two pages of 50. Author names need
+ * pages_read_user_content (Facebook) / instagram_manage_comments (Instagram);
+ * without them Meta omits names or answers with a permission error.
+ */
+export async function getMetaObjectComments(input: {
+  surface: "facebook" | "instagram";
+  objectId: string;
+  accessToken: string;
+  appSecret: string;
+}): Promise<{ items: MetaObjectComment[]; usage: MetaUsageSnapshot }> {
+  const url = new URL(
+    `/${META_GRAPH_VERSION}/${encodeURIComponent(input.objectId)}/comments`,
+    META_GRAPH_ORIGIN,
+  );
+  if (input.surface === "facebook") {
+    url.searchParams.set(
+      "fields",
+      "id,message,created_time,from{name},like_count,is_hidden,permalink_url,parent{id}",
+    );
+    url.searchParams.set("filter", "stream");
+    url.searchParams.set("order", "reverse_chronological");
+  } else {
+    url.searchParams.set("fields", "id,text,timestamp,username,like_count,hidden");
+  }
+  url.searchParams.set("limit", "50");
+
+  return fetchMetaCollection({
+    initialUrl: url,
+    accessToken: input.accessToken,
+    appSecret: input.appSecret,
+    parseItem: input.surface === "facebook" ? parseFacebookComment : parseInstagramComment,
+    maxPages: 2,
+    maxItems: 200,
+  });
+}
+
 const META_MARKETING_PAGE_SIZE = 100;
 const META_CAMPAIGN_PAGE_SIZE = 50;
 const META_MARKETING_MAX_PAGES = 50;

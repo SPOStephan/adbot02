@@ -379,7 +379,32 @@ export function CampaignAdOverviewCard({
             nächsten Abruf von Meta.
           </p>
         )}
+        <CommentLinks cards={item.cards} />
       </div>
     </details>
+  );
+}
+
+/** Direct links to the posts behind the ads, where Meta shows the comments. */
+function CommentLinks({ cards }: { cards: CampaignAdOverviewItem["cards"] }) {
+  const links = cards
+    .map((card) => ({ key: card.key, label: card.previewLabel, url: card.commentsUrl }))
+    .filter((link): link is { key: string; label: string; url: string } => Boolean(link.url));
+  if (links.length === 0) return null;
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+      <span className="font-medium text-slate-600">Kommentare ansehen:</span>
+      {links.map((link) => (
+        <a
+          key={link.key}
+          className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-blue-700 ring-1 ring-slate-200 hover:bg-slate-200"
+          href={link.url}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          {links.length > 1 ? link.label : "Beitrag öffnen"}
+        </a>
+      ))}
+    </div>
   );
 }

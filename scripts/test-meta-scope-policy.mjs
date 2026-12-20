@@ -15,6 +15,7 @@ const exact = classifyMetaGrantedScopes(
   REQUIRED_SCOPES,
 );
 assert.deepEqual(exact, {
+  grantedOptionalScopes: [],
   missingScopes: [],
   compatibleSystemUserScopes: [],
   unexpectedScopes: [],
@@ -31,6 +32,7 @@ const productionSystemUser = classifyMetaGrantedScopes(
   REQUIRED_SCOPES,
 );
 assert.deepEqual(productionSystemUser, {
+  grantedOptionalScopes: [],
   missingScopes: [],
   compatibleSystemUserScopes: [
     "business_management",
@@ -65,5 +67,14 @@ assert.deepEqual(knownAndUnknownPermissions.compatibleSystemUserScopes, [
 assert.deepEqual(knownAndUnknownPermissions.unexpectedScopes, [
   "catalog_management",
 ]);
+
+// Optional read scope (ad comments): accepted, reported, never missing or unexpected.
+const withCommentScope = classifyMetaGrantedScopes(
+  [...REQUIRED_SCOPES, "pages_read_user_content"],
+  REQUIRED_SCOPES,
+);
+assert.deepEqual(withCommentScope.grantedOptionalScopes, ["pages_read_user_content"]);
+assert.deepEqual(withCommentScope.unexpectedScopes, []);
+assert.deepEqual(withCommentScope.missingScopes, []);
 
 console.log("Meta scope policy checks passed");
