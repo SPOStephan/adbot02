@@ -74,6 +74,13 @@ assert.doesNotMatch(sync, /reconnect_required|markReconnect/);
 assert.match(sync, /meta_ad_comment_sync_state/);
 assert.match(sync, /onConflict: "platform_account_id,comment_id"/);
 assert.match(sync, /isMetaCommentPermissionError/);
+// Immer eine Rückmeldung: Meta-Fehlercode und -text je Plattform, auch bei internem Abbruch
+assert.match(sync, /facebook_result: surfaceResult\("facebook", fb\)/);
+assert.match(sync, /instagram_result: surfaceResult\("instagram", ig\)/);
+assert.match(sync, /facebook_error_code: fb\.firstError\?\.code/);
+assert.match(sync, /error\.diagnosticDetail/);
+assert.match(sync, /Abruf in Adbot abgebrochen/);
+assert.match(sync, /TOKEN_LIKE/);
 // Kundentexte gehen nur gekürzt an die KI und nur, wenn sie aktiviert ist
 assert.match(sync, /AD_COMMENTS_AI_CLASSIFY/);
 assert.match(sync, /slice\(0, 500\)/);
@@ -95,6 +102,8 @@ assert.match(callback, /p_scopes: \[\.\.\.META_ALLOWED_SCOPES, \.\.\.grantedOpti
 // Migration: RLS nur lesen eigene Zeilen, keine Änderung an bestehenden Objekten
 const migration = read("supabase/migrations/20261220090000_meta_ad_comments.sql");
 assert.match(migration, /enable row level security/);
+assert.match(migration, /facebook_result text/);
+assert.match(migration, /instagram_error_code integer/);
 assert.match(migration, /using \(user_id = auth\.uid\(\)\)/);
 assert.doesNotMatch(migration, /alter table public\.(ads|creatives|platform_accounts|mutation_plans)/);
 assert.doesNotMatch(migration, /drop table|drop function public\.(?!acknowledge)/i);
@@ -103,6 +112,7 @@ assert.doesNotMatch(migration, /drop table|drop function public\.(?!acknowledge)
 const panel = read("src/components/MetaAdCommentsPanel.tsx");
 assert.match(panel, /Kommentare ansehen/);
 assert.match(panel, /acknowledge/);
+assert.match(panel, /Rückmeldung von Meta/);
 const overview = read("src/components/CampaignAdOverview.tsx");
 assert.match(overview, /commentsUrl/);
 

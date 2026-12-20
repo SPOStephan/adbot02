@@ -154,7 +154,9 @@ async function KampagnenBody({
       .limit(100),
     supabase
       .from("meta_ad_comment_sync_state")
-      .select("status,instagram_status,detail,last_run_at,posts_checked")
+      .select(
+        "status,instagram_status,detail,last_run_at,posts_checked,comments_seen,facebook_result,facebook_error_code,instagram_result,instagram_error_code,author_names_visible",
+      )
       .eq("platform_account_id", metaAccount.id)
       .eq("user_id", user.id)
       .maybeSingle(),
