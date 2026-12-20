@@ -8,9 +8,11 @@ import {
   type MetaUsageSnapshot,
 } from "./client";
 import {
+  adCommentSyncStatus,
   classifyAdCommentByRules,
   isAdCommentAlarm,
   isMetaCommentPermissionError,
+  isMetaObjectUnavailableError,
   parseAiAdCommentCategory,
   type AdCommentClassification,
 } from "./ad-comment-classify";
@@ -196,6 +198,102 @@ function mergeClassification(
   return ai;
 }
 
+type SurfaceOutcome = {
+  targets: number;
+  ok: number;
+  failed: number;
+  skippedNoToken: number;
+  comments: number;
+  namedComments: number;
+  firstError: { code: number | null; subcode: number | null; text: string; permission: boolean } | null;
+  skippedPages: Set<string>;
+};
+
+function emptyOutcome(): SurfaceOutcome {
+  return {
+    targets: 0,
+    ok: 0,
+    failed: 0,
+    skippedNoToken: 0,
+    comments: 0,
+    namedComments: 0,
+    firstError: null,
+    skippedPages: new Set(),
+  };
+}
+
+const TOKEN_LIKE = /\bEAA[A-Za-z0-9]+|access_token=[^&\s]+/g;
+
+/** Meta's own answer, in words, so the customer sees why reading failed. */
+function describeFailure(error: unknown): {
+  code: number | null;
+  subcode: number | null;
+  text: string;
+  permission: boolean;
+} {
+  if (error instanceof MetaGraphError) {
+    const code = error.code;
+    const subcode = error.subcode;
+    const permission = isMetaCommentPermissionError(code, subcode);
+    const metaText = (error.diagnosticDetail ?? error.graphMessage ?? "ohne Fehlertext")
+      .replace(TOKEN_LIKE, "[entfernt]")
+      .slice(0, 300);
+    const label = `Meta-Fehler #${code ?? "?"}${subcode ? ` (Subcode ${subcode})` : ""}, HTTP ${error.status}`;
+    const meaning = permission
+      ? "Bedeutung: Für das Lesen der Kommentare fehlt Adbot eine Berechtigung."
+      : isMetaObjectUnavailableError(code, subcode)
+        ? "Bedeutung: Der Beitrag ist nicht lesbar – meist gelöscht oder nicht mehr verfügbar."
+      : error.rateLimited
+        ? "Bedeutung: Meta-Abfragelimit erreicht, nächster Versuch beim nächsten Abruf."
+        : error.reconnectRequired
+          ? "Bedeutung: Der Meta-Zugang ist abgelaufen oder ungültig."
+          : null;
+    return {
+      code,
+      subcode,
+      permission,
+      text: [`${label}: ${metaText}`, meaning].filter(Boolean).join(" ").slice(0, 480),
+    };
+  }
+  const name = error instanceof Error ? error.name : "Unbekannt";
+  const message = error instanceof Error ? error.message.replace(TOKEN_LIKE, "[entfernt]").slice(0, 200) : "";
+  return {
+    code: null,
+    subcode: null,
+    permission: false,
+    text: `Keine verwertbare Antwort von Meta (${name}${message ? `: ${message}` : ""}).`.slice(0, 480),
+  };
+}
+
+function surfaceResult(surface: "facebook" | "instagram", outcome: SurfaceOutcome): string {
+  const where = surface === "facebook" ? "Facebook-Beitrag" : "Instagram-Beitrag";
+  if (outcome.targets === 0) {
+    return `Keine laufende Anzeige mit ${where} gefunden – nichts abzufragen.`;
+  }
+  const parts: string[] = [];
+  if (outcome.ok > 0) {
+    parts.push(
+      outcome.comments === 0
+        ? `Alles in Ordnung: ${outcome.ok} von ${outcome.targets} Beiträgen gelesen, noch keine Kommentare.`
+        : `Alles in Ordnung: ${outcome.ok} von ${outcome.targets} Beiträgen gelesen, ${outcome.comments} Kommentare.`,
+    );
+  }
+  if (outcome.firstError) {
+    parts.push(
+      `${outcome.failed} ${outcome.failed === 1 ? "Abfrage" : "Abfragen"} abgelehnt – ${outcome.firstError.text}`,
+    );
+  }
+  if (outcome.skippedNoToken > 0) {
+    parts.push(
+      `${outcome.skippedNoToken} nicht abgefragt: keine Freigabe für Seite ${[...outcome.skippedPages].slice(0, 3).join(", ")} in Adbot.`,
+    );
+  }
+  if (parts.length === 0) {
+    parts.push("Nicht abgefragt (Abruf vorzeitig beendet).");
+  }
+  return parts.join(" ").slice(0, 500);
+}
+
 export async function syncMetaAdCommentsAfterSnapshot(input: {
   platformAccountId: string;
   userId: string;
@@ -206,25 +304,57 @@ export async function syncMetaAdCommentsAfterSnapshot(input: {
   appSecret: string;
 }): Promise<MetaAdCommentsSyncResult> {
   const admin = createAdminClient();
+  try {
+    return await runAdCommentsSync(admin, input);
+  } catch (error) {
+    // Auch ein interner Fehler hinterlässt eine Rückmeldung im Dashboard.
+    const failure = describeFailure(error);
+    await admin
+      .from("meta_ad_comment_sync_state")
+      .upsert(
+        {
+          platform_account_id: input.platformAccountId,
+          user_id: input.userId,
+          status: "error",
+          detail: `Abruf in Adbot abgebrochen: ${failure.text}`.slice(0, 500),
+          last_run_at: new Date().toISOString(),
+        },
+        { onConflict: "platform_account_id" },
+      )
+      .then(
+        () => undefined,
+        () => undefined,
+      );
+    throw error;
+  }
+}
+
+async function runAdCommentsSync(
+  admin: ReturnType<typeof createAdminClient>,
+  input: Parameters<typeof syncMetaAdCommentsAfterSnapshot>[0],
+): Promise<MetaAdCommentsSyncResult> {
   let usage = EMPTY_USAGE;
   const targets = await loadCommentTargets(admin, input.platformAccountId, input.userId);
 
-  let postsChecked = 0;
-  let facebookPermissionMissing = false;
-  let facebookOk = false;
-  let instagramStatus: "ok" | "missing_permission" | "error" | "not_checked" = "not_checked";
-  let otherErrors = 0;
+  const outcomes = { facebook: emptyOutcome(), instagram: emptyOutcome() };
+  for (const target of targets) outcomes[target.surface].targets += 1;
   let stopped = false;
   const fetched: { target: CommentTarget; comment: MetaObjectComment }[] = [];
 
   for (const target of targets) {
     if (stopped) break;
-    if (target.surface === "instagram" && instagramStatus === "missing_permission") continue;
+    const outcome = outcomes[target.surface];
+    // Nach einer Berechtigungs-Ablehnung dieselbe Plattform nicht weiter anfragen.
+    if (outcome.firstError?.permission && outcome.ok === 0) continue;
     const token =
       target.surface === "facebook"
         ? (target.pageId ? input.pageTokens.get(target.pageId) : undefined)
         : input.accessToken;
-    if (!token) continue;
+    if (!token) {
+      outcome.skippedNoToken += 1;
+      if (target.pageId) outcome.skippedPages.add(target.pageId);
+      continue;
+    }
     try {
       const result = await getMetaObjectComments({
         surface: target.surface,
@@ -233,29 +363,21 @@ export async function syncMetaAdCommentsAfterSnapshot(input: {
         appSecret: input.appSecret,
       });
       usage = mergeMetaUsage(usage, result.usage);
-      postsChecked += 1;
-      if (target.surface === "facebook") facebookOk = true;
-      else instagramStatus = "ok";
+      outcome.ok += 1;
       for (const comment of result.items) {
-        if (COMMENT_SAFE_ID.test(comment.id)) fetched.push({ target, comment });
+        if (!COMMENT_SAFE_ID.test(comment.id)) continue;
+        fetched.push({ target, comment });
+        outcome.comments += 1;
+        if (comment.authorName) outcome.namedComments += 1;
       }
     } catch (error) {
       if (error instanceof MetaGraphError) {
         usage = mergeMetaUsage(usage, error.usage);
-        if (error.rateLimited || error.reconnectRequired) {
-          // Token- und Limitfragen klärt der Haupt-Sync; hier nur aufhören.
-          stopped = true;
-          otherErrors += 1;
-          continue;
-        }
-        if (isMetaCommentPermissionError(error.code, error.subcode)) {
-          if (target.surface === "facebook") facebookPermissionMissing = true;
-          else instagramStatus = "missing_permission";
-          continue;
-        }
+        // Token- und Limitfragen klärt der Haupt-Sync; hier nur aufhören.
+        if (error.rateLimited || error.reconnectRequired) stopped = true;
       }
-      otherErrors += 1;
-      if (target.surface === "instagram" && instagramStatus === "not_checked") instagramStatus = "error";
+      outcome.failed += 1;
+      outcome.firstError ??= describeFailure(error);
     }
   }
 
@@ -330,20 +452,37 @@ export async function syncMetaAdCommentsAfterSnapshot(input: {
     }
   }
 
-  const status: MetaAdCommentsSyncResult["status"] =
-    targets.length === 0
-      ? "no_ads"
-      : facebookPermissionMissing && !facebookOk
-        ? "missing_permission"
-        : postsChecked === 0 && otherErrors > 0
-          ? "error"
-          : "ok";
+  const fb = outcomes.facebook;
+  const ig = outcomes.instagram;
+  const postsChecked = fb.ok + ig.ok;
+  const status: MetaAdCommentsSyncResult["status"] = adCommentSyncStatus({
+    targets: targets.length,
+    facebookTargets: fb.targets,
+    facebookOk: fb.ok,
+    facebookPermissionDenied: Boolean(fb.firstError?.permission),
+    postsChecked,
+    failures: fb.failed + ig.failed + fb.skippedNoToken + ig.skippedNoToken,
+  });
+  const surfaceStatus = (outcome: SurfaceOutcome) =>
+    outcome.targets === 0
+      ? "not_checked"
+      : outcome.ok > 0
+        ? "ok"
+        : outcome.firstError?.permission
+          ? "missing_permission"
+          : outcome.failed + outcome.skippedNoToken > 0
+            ? "error"
+            : "not_checked";
   const detail =
-    status === "missing_permission"
-      ? "Meta erlaubt Adbot noch nicht, Kommentare zu lesen (Berechtigung pages_read_user_content). Bitte Meta neu verbinden."
-      : status === "error"
-        ? "Kommentare konnten in diesem Durchlauf nicht gelesen werden."
-        : null;
+    status === "no_ads"
+      ? "Keine laufenden Anzeigen mit Beitrag gefunden – Meta wurde nicht gefragt."
+      : status === "missing_permission"
+        ? "Meta lehnt das Lesen der Facebook-Kommentare ab (fehlende Berechtigung, vermutlich pages_read_user_content)."
+        : status === "error"
+          ? "Meta hat keine Kommentare geliefert – Gründe siehe Rückmeldung je Plattform."
+          : fetched.length === 0
+            ? `Alles in Ordnung: ${postsChecked} Beiträge gelesen, noch keine Kommentare unter deinen Anzeigen.`
+            : `Alles in Ordnung: ${postsChecked} Beiträge gelesen, ${fetched.length} Kommentare.`;
 
   const { error: stateError } = await admin.from("meta_ad_comment_sync_state").upsert(
     {
@@ -353,12 +492,28 @@ export async function syncMetaAdCommentsAfterSnapshot(input: {
       detail,
       posts_checked: postsChecked,
       comments_seen: fetched.length,
-      instagram_status: instagramStatus,
+      instagram_status: surfaceStatus(ig),
+      facebook_result: surfaceResult("facebook", fb),
+      facebook_error_code: fb.firstError?.code ?? null,
+      facebook_error_subcode: fb.firstError?.subcode ?? null,
+      instagram_result: surfaceResult("instagram", ig),
+      instagram_error_code: ig.firstError?.code ?? null,
+      instagram_error_subcode: ig.firstError?.subcode ?? null,
+      author_names_visible:
+        fb.comments + ig.comments === 0 ? null : fb.namedComments + ig.namedComments > 0,
       last_run_at: now,
     },
     { onConflict: "platform_account_id" },
   );
   if (stateError) throw new Error("ad_comments_state_failed");
+
+  console.info("meta_ad_comments_sync_result", {
+    platformAccountId: input.platformAccountId,
+    status,
+    facebook: { targets: fb.targets, ok: fb.ok, failed: fb.failed, code: fb.firstError?.code ?? null },
+    instagram: { targets: ig.targets, ok: ig.ok, failed: ig.failed, code: ig.firstError?.code ?? null },
+    comments: fetched.length,
+  });
 
   return {
     status,

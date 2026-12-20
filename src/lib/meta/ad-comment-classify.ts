@@ -174,7 +174,32 @@ export function facebookPostUrl(objectStoryId: string | null | undefined): strin
 /** Meta-Fehler, die auf fehlende Leserechte für Kommentare hindeuten. */
 export function isMetaCommentPermissionError(code: number | null, subcode: number | null): boolean {
   if (code === 10 || code === 200 || code === 230 || code === 283) return true;
-  if (code !== null && code >= 200 && code <= 299) return true;
-  // #100 mit Subcode 33: Objekt nicht lesbar (fehlende Berechtigung oder gelöscht)
+  return code !== null && code >= 200 && code <= 299 && subcode !== 33;
+}
+
+/** #100/33: Beitrag nicht lesbar – meist gelöscht oder nicht mehr verfügbar. */
+export function isMetaObjectUnavailableError(code: number | null, subcode: number | null): boolean {
   return code === 100 && subcode === 33;
+}
+
+export type AdCommentSyncStatus = "ok" | "missing_permission" | "error" | "no_ads";
+
+/**
+ * Gesamtstatus eines Abrufs. Wichtig: Beiträge gelesen, aber keine Kommentare
+ * ist "ok" – das ist kein Fehler.
+ */
+export function adCommentSyncStatus(input: {
+  targets: number;
+  facebookTargets: number;
+  facebookOk: number;
+  facebookPermissionDenied: boolean;
+  postsChecked: number;
+  failures: number;
+}): AdCommentSyncStatus {
+  if (input.targets === 0) return "no_ads";
+  if (input.facebookTargets > 0 && input.facebookOk === 0 && input.facebookPermissionDenied) {
+    return "missing_permission";
+  }
+  if (input.postsChecked === 0 && input.failures > 0) return "error";
+  return "ok";
 }

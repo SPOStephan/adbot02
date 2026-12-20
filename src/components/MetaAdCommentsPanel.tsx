@@ -84,11 +84,11 @@ export function MetaAdCommentsPanel({ comments, sync }: Props) {
       </div>
 
       {sync.status === "missing_permission" ? (
-        <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-          <p className="font-bold">Adbot darf die Kommentare noch nicht lesen.</p>
+        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+          <p className="font-bold">Meta liefert die Kommentare hier noch nicht automatisch.</p>
           <p className="mt-1 leading-6">
-            Verbinde Meta auf der Übersicht neu und erlaube dabei das Lesen von Beitragsinhalten.
-            Deine Kampagnen laufen davon unberührt weiter.
+            Öffne die Kommentare über „Kommentare ansehen“ bei der jeweiligen Anzeige unten.
+            Du musst nichts neu verbinden – deine Kampagnen laufen unverändert weiter.
           </p>
         </div>
       ) : null}
@@ -173,9 +173,42 @@ export function MetaAdCommentsPanel({ comments, sync }: Props) {
           {showAll ? "Nur offene anzeigen" : `Alle ${comments.length} Kommentare der letzten 30 Tage anzeigen`}
         </button>
       ) : null}
-      {sync.lastRunAt ? (
-        <p className="mt-3 text-xs text-slate-400">Zuletzt geprüft: {formatDate(sync.lastRunAt)}</p>
-      ) : null}
+      {sync.status !== "never" ? <MetaFeedback sync={sync} /> : null}
     </section>
+  );
+}
+
+/** What Meta answered on the last check – also, and especially, when it failed. */
+function MetaFeedback({ sync }: { sync: MetaAdCommentSyncView }) {
+  const rows: { label: string; text: string | null }[] = [
+    { label: "Facebook", text: sync.facebookResult },
+    { label: "Instagram", text: sync.instagramResult },
+  ];
+  return (
+    <details
+      className="mt-4 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600"
+      open={sync.status === "error" || sync.status === "missing_permission"}
+    >
+      <summary className="cursor-pointer font-bold text-slate-700">
+        Rückmeldung von Meta{sync.lastRunAt ? ` · zuletzt geprüft ${formatDate(sync.lastRunAt)}` : ""}
+      </summary>
+      {sync.detail ? <p className="mt-2 font-medium text-slate-800">{sync.detail}</p> : null}
+      <dl className="mt-2 grid gap-1.5">
+        {rows.map((row) =>
+          row.text ? (
+            <div className="grid gap-0.5 sm:grid-cols-[6rem_1fr]" key={row.label}>
+              <dt className="font-bold text-slate-700">{row.label}</dt>
+              <dd className="break-words">{row.text}</dd>
+            </div>
+          ) : null,
+        )}
+        {sync.authorNamesVisible === false ? (
+          <div className="grid gap-0.5 sm:grid-cols-[6rem_1fr]">
+            <dt className="font-bold text-slate-700">Namen</dt>
+            <dd>Meta liefert die Kommentare ohne Namen der Verfasser (dafür fehlt eine Berechtigung).</dd>
+          </div>
+        ) : null}
+      </dl>
+    </details>
   );
 }
