@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  adCommentSyncStatus,
   classifyAdCommentByRules,
   facebookPostUrl,
   isAdCommentAlarm,
@@ -61,9 +62,20 @@ assert.equal(facebookPostUrl(null), null);
 
 assert.equal(isMetaCommentPermissionError(10, null), true);
 assert.equal(isMetaCommentPermissionError(200, null), true);
-assert.equal(isMetaCommentPermissionError(100, 33), true);
+assert.equal(isMetaCommentPermissionError(100, 33), false);
 assert.equal(isMetaCommentPermissionError(190, null), false);
 assert.equal(isMetaCommentPermissionError(4, null), false);
+
+// Keine Kommentare ist kein Fehler
+const base = { targets: 3, facebookTargets: 2, facebookOk: 2, facebookPermissionDenied: false, postsChecked: 3, failures: 0 };
+assert.equal(adCommentSyncStatus(base), "ok");
+assert.equal(adCommentSyncStatus({ ...base, failures: 1 }), "ok");
+assert.equal(adCommentSyncStatus({ ...base, targets: 0, facebookTargets: 0, facebookOk: 0, postsChecked: 0 }), "no_ads");
+assert.equal(
+  adCommentSyncStatus({ ...base, facebookOk: 0, facebookPermissionDenied: true, postsChecked: 1 }),
+  "missing_permission",
+);
+assert.equal(adCommentSyncStatus({ ...base, facebookOk: 0, postsChecked: 0, failures: 3 }), "error");
 
 // Sync: nur lesen, nie werfen, nie reconnect, keine Writes an Meta
 const sync = read("src/lib/meta/ad-comments-sync.ts");
@@ -81,6 +93,8 @@ assert.match(sync, /facebook_error_code: fb\.firstError\?\.code/);
 assert.match(sync, /error\.diagnosticDetail/);
 assert.match(sync, /Abruf in Adbot abgebrochen/);
 assert.match(sync, /TOKEN_LIKE/);
+assert.match(sync, /noch keine Kommentare/);
+assert.match(sync, /adCommentSyncStatus\(/);
 // Kundentexte gehen nur gekürzt an die KI und nur, wenn sie aktiviert ist
 assert.match(sync, /AD_COMMENTS_AI_CLASSIFY/);
 assert.match(sync, /slice\(0, 500\)/);
@@ -102,8 +116,10 @@ assert.match(callback, /p_scopes: \[\.\.\.META_ALLOWED_SCOPES, \.\.\.grantedOpti
 // Migration: RLS nur lesen eigene Zeilen, keine Änderung an bestehenden Objekten
 const migration = read("supabase/migrations/20261220090000_meta_ad_comments.sql");
 assert.match(migration, /enable row level security/);
-assert.match(migration, /facebook_result text/);
-assert.match(migration, /instagram_error_code integer/);
+const feedbackMigration = read("supabase/migrations/20261220130000_meta_ad_comment_feedback.sql");
+assert.match(feedbackMigration, /add column if not exists facebook_result text/);
+assert.match(feedbackMigration, /add column if not exists instagram_error_code integer/);
+assert.doesNotMatch(feedbackMigration, /drop table|drop column|delete from|truncate/i);
 assert.match(migration, /using \(user_id = auth\.uid\(\)\)/);
 assert.doesNotMatch(migration, /alter table public\.(ads|creatives|platform_accounts|mutation_plans)/);
 assert.doesNotMatch(migration, /drop table|drop function public\.(?!acknowledge)/i);

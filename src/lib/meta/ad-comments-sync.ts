@@ -8,9 +8,11 @@ import {
   type MetaUsageSnapshot,
 } from "./client";
 import {
+  adCommentSyncStatus,
   classifyAdCommentByRules,
   isAdCommentAlarm,
   isMetaCommentPermissionError,
+  isMetaObjectUnavailableError,
   parseAiAdCommentCategory,
   type AdCommentClassification,
 } from "./ad-comment-classify";
@@ -239,6 +241,8 @@ function describeFailure(error: unknown): {
     const label = `Meta-Fehler #${code ?? "?"}${subcode ? ` (Subcode ${subcode})` : ""}, HTTP ${error.status}`;
     const meaning = permission
       ? "Bedeutung: Für das Lesen der Kommentare fehlt Adbot eine Berechtigung."
+      : isMetaObjectUnavailableError(code, subcode)
+        ? "Bedeutung: Der Beitrag ist nicht lesbar – meist gelöscht oder nicht mehr verfügbar."
       : error.rateLimited
         ? "Bedeutung: Meta-Abfragelimit erreicht, nächster Versuch beim nächsten Abruf."
         : error.reconnectRequired
@@ -269,7 +273,9 @@ function surfaceResult(surface: "facebook" | "instagram", outcome: SurfaceOutcom
   const parts: string[] = [];
   if (outcome.ok > 0) {
     parts.push(
-      `Meta hat geantwortet: ${outcome.ok} von ${outcome.targets} Beiträgen gelesen, ${outcome.comments} Kommentare.`,
+      outcome.comments === 0
+        ? `Alles in Ordnung: ${outcome.ok} von ${outcome.targets} Beiträgen gelesen, noch keine Kommentare.`
+        : `Alles in Ordnung: ${outcome.ok} von ${outcome.targets} Beiträgen gelesen, ${outcome.comments} Kommentare.`,
     );
   }
   if (outcome.firstError) {
@@ -449,15 +455,14 @@ async function runAdCommentsSync(
   const fb = outcomes.facebook;
   const ig = outcomes.instagram;
   const postsChecked = fb.ok + ig.ok;
-  const anyFailure = fb.failed + ig.failed + fb.skippedNoToken + ig.skippedNoToken > 0;
-  const status: MetaAdCommentsSyncResult["status"] =
-    targets.length === 0
-      ? "no_ads"
-      : fb.targets > 0 && fb.ok === 0 && fb.firstError?.permission
-        ? "missing_permission"
-        : postsChecked === 0 && anyFailure
-          ? "error"
-          : "ok";
+  const status: MetaAdCommentsSyncResult["status"] = adCommentSyncStatus({
+    targets: targets.length,
+    facebookTargets: fb.targets,
+    facebookOk: fb.ok,
+    facebookPermissionDenied: Boolean(fb.firstError?.permission),
+    postsChecked,
+    failures: fb.failed + ig.failed + fb.skippedNoToken + ig.skippedNoToken,
+  });
   const surfaceStatus = (outcome: SurfaceOutcome) =>
     outcome.targets === 0
       ? "not_checked"
@@ -475,7 +480,9 @@ async function runAdCommentsSync(
         ? "Meta lehnt das Lesen der Facebook-Kommentare ab (fehlende Berechtigung, vermutlich pages_read_user_content)."
         : status === "error"
           ? "Meta hat keine Kommentare geliefert – Gründe siehe Rückmeldung je Plattform."
-          : `Meta hat geantwortet: ${postsChecked} Beiträge gelesen, ${fetched.length} Kommentare.`;
+          : fetched.length === 0
+            ? `Alles in Ordnung: ${postsChecked} Beiträge gelesen, noch keine Kommentare unter deinen Anzeigen.`
+            : `Alles in Ordnung: ${postsChecked} Beiträge gelesen, ${fetched.length} Kommentare.`;
 
   const { error: stateError } = await admin.from("meta_ad_comment_sync_state").upsert(
     {

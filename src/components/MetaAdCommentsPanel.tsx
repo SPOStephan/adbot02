@@ -187,7 +187,7 @@ function MetaFeedback({ sync }: { sync: MetaAdCommentSyncView }) {
   return (
     <details
       className="mt-4 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600"
-      open={sync.status !== "ok"}
+      open={sync.status === "error" || sync.status === "missing_permission"}
     >
       <summary className="cursor-pointer font-bold text-slate-700">
         Rückmeldung von Meta{sync.lastRunAt ? ` · zuletzt geprüft ${formatDate(sync.lastRunAt)}` : ""}

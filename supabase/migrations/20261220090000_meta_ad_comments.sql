@@ -68,25 +68,13 @@ create table if not exists public.meta_ad_comment_sync_state (
   posts_checked integer not null default 0,
   comments_seen integer not null default 0,
   instagram_status text not null default 'not_checked',
-  -- Rückmeldung von Meta je Plattform: was geklappt hat oder warum nicht.
-  facebook_result text,
-  facebook_error_code integer,
-  facebook_error_subcode integer,
-  instagram_result text,
-  instagram_error_code integer,
-  instagram_error_subcode integer,
-  author_names_visible boolean,
   last_run_at timestamptz not null default now(),
   constraint meta_ad_comment_sync_state_status_check
     check (status in ('ok', 'missing_permission', 'error', 'no_ads')),
   constraint meta_ad_comment_sync_state_ig_status_check
     check (instagram_status in ('ok', 'missing_permission', 'error', 'not_checked')),
   constraint meta_ad_comment_sync_state_detail_len
-    check (
-      (detail is null or char_length(detail) <= 500)
-      and (facebook_result is null or char_length(facebook_result) <= 500)
-      and (instagram_result is null or char_length(instagram_result) <= 500)
-    ),
+    check (detail is null or char_length(detail) <= 500),
   constraint meta_ad_comment_sync_state_counts_check
     check (posts_checked >= 0 and comments_seen >= 0)
 );
